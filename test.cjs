@@ -96,7 +96,7 @@ console.log('Bundle, pricing, export and private storage tests passed.');
 // Exercise views with a minimal rendering target. Real browser tests cover layout and events.
 const target={innerHTML:'',focus(){},scrollIntoView(){},setAttribute(){},removeAttribute(){},classList:{toggle(){}}};
 const context={window:{addEventListener(){},scrollTo(){}},document:{getElementById(id){if(id==='installOptions')return this.opt||(this.opt={});return ['main','total','finder','publicReport','draft','copyPackage','box','feedback','kind','close','plan','community','budgetlink','explore','about','toast','send','cases','progress','meter','filterPlan','pending','clearplan','export','import','workbook','sum','add','f1','f2','out','answer1','answer2','explain'].includes(id)?target:null},querySelectorAll(){return []},addEventListener(){}},location:{hash:'#about'},history:{},localStorage:{getItem(){return null},setItem(){}},navigator:{}};
-const views=vm.runInNewContext(['checks','guides','bills','discovery','review','app'].map(file=>fs.readFileSync(''+file+'.js','utf8')).join('\n')+';({render,card,tasks,planRoute,parseStack,plan,done,showPlan,reviewFeed,commandFor,issueDraft})',context);
+const views=vm.runInNewContext(['checks','guides','bills','discovery','review','app'].map(file=>fs.readFileSync(''+file+'.js','utf8')).join('\n')+';({render,card,tasks,planRoute,parseStack,plan,done,showPlan,reviewFeed,commandFor,issueDraft,localDay})',context);
 target.querySelectorAll=()=>[];
 assert.equal(views.tasks.size,catalog.flatMap(r=>r.tasks).length);
 for(const r of catalog){
@@ -210,3 +210,9 @@ for(const id of ['chatgpt','microsoft-copilot','github-copilot','claude','cursor
 }
 console.log('Review rules, public issue drafts, retired links, install guides and '+packageCount+' package options passed.');
 
+
+assert.equal(views.localDay({getTime:()=>Date.UTC(2026,11,31,3),getTimezoneOffset:()=>300}),'2026-12-30');
+assert.equal(views.localDay({getTime:()=>Date.UTC(2026,11,30,19),getTimezoneOffset:()=>-540}),'2026-12-31');
+assert.equal(state([baseReport,second,{...second,issue:986,date:'2026-12-20',outcome:'Blocked'}]),'verified');
+assert.equal(state([baseReport,second,{...second,issue:989,date:'2026-12-23',outcome:'Blocked'}]),'mixed');
+console.log('Local dates and superseding reports passed.');

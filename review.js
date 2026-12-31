@@ -3,6 +3,8 @@
 const outcomes=['Worked','Needed changes','Blocked'];
 const platforms=['macOS','Windows','Linux'];
 const dateKey=d=>new Date(d).toISOString().slice(0,10);
+// The form uses the visitor’s calendar day. The shared evidence window uses UTC.
+const localDay=(d=new Date())=>dateKey(d.getTime()-d.getTimezoneOffset()*60000);
 const validDate=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&dateKey(s)===s;
 const versionOK=v=>typeof v==='string'&&/^[a-z0-9][a-z0-9._+ -]{0,31}$/i.test(v)&&/\d/.test(v)&&v===v.trim();
 function reviewFeed(data,checks,now=Date.now()){
@@ -38,7 +40,7 @@ function reviewFeed(data,checks,now=Date.now()){
     if(scores.has('Blocked'))blocked=true;
    }
   }
-  const conflict=mixed||new Set(fresh.map(x=>x.outcome)).size>1;
+  const conflict=mixed||new Set([...groups.values()].flatMap(people=>[...people.values()])).size>1;
   const state=!fresh.length?'expired':conflict?'mixed':blocked?'blocked':matched?'verified':'pending';
   index.set(id,{state,scope:state==='verified'?matched:'',items:ordered});
  }
@@ -69,7 +71,7 @@ function refreshProof(){
  document.querySelectorAll('[data-proof]').forEach(el=>{el.innerHTML=proofDetails(tasks.get(el.dataset.proof))});
  document.querySelectorAll('[data-summary]').forEach(el=>{el.innerHTML=proofTile(routes.find(x=>x.id===el.dataset.summary))});
  if($('testList'))drawTests();
- if($('q')&&filter==='Verified')draw();
+ if($('q')&&filter!=='All')draw();
 }
 async function readReviews(){
  if(typeof fetch!=='function')return;
@@ -97,7 +99,7 @@ function reportPage(t){
  <label>Result<select required name="outcome"><option value="">Choose a result</option>${outcomes.map(s=>'<option>'+s+'</option>').join('')}</select></label>
  <label>Operating system<select required name="os"><option value="">Select a platform</option>${platforms.map(s=>'<option>'+s+'</option>').join('')}</select></label>
  <label>${safe(r.to)} version<input required name="version" maxlength="32" placeholder="Exact version from About"></label>
- <label>Test date<input type="date" required name="date" max="${dateKey(Date.now()+86400000)}" value="${dateKey(Date.now())}"></label>
+ <label>Test date<input type="date" required name="date" max="${localDay()}" value="${localDay()}"></label>
  </div><label>Setup and steps<input required maxlength="130" name="steps" placeholder="OS version, source app version, sample and any changes"></label>
  <label>Expected result<input name="expected" required maxlength="120" placeholder="What should the sample do?"></label>
  <label>Observed result<textarea required name="observed" maxlength="230" rows="3" placeholder="What worked or failed? Include any workaround."></textarea></label>
@@ -111,12 +113,12 @@ function reportPage(t){
  form.onsubmit=event=>{
   event.preventDefault();const fields=Object.fromEntries(new FormData(form));
   for(const k in fields)fields[k]=fields[k].trim();
-  if(!versionOK(fields.version)||!validDate(fields.date)||!platforms.includes(fields.os)||!outcomes.includes(fields.outcome)){
+  if(!versionOK(fields.version)||!validDate(fields.date)||fields.date>localDay()||!platforms.includes(fields.os)||!outcomes.includes(fields.outcome)){
    $('draftError').textContent='Enter a valid date and exact app version, such as 2.1.0.';return
   }
   if(['steps','expected','observed'].some(k=>fields[k].length<5)){$('draftError').textContent='Please give enough detail to repeat the test.';return}
   const draft=issueDraft(t,fields);
-  out.innerHTML='<h3>Review your draft</h3><pre>'+safe(draft.body)+'</pre>'+outbound(draft.url,'Open draft on GitHub ↗','solid')+'<p class="small space">You’ll need a GitHub account to post. A maintainer reviews the report before it appears here.</p>';
+  out.innerHTML='<h3>Review your draft</h3><pre>'+safe(draft.body)+'</pre>'+outbound(draft.url,'Open draft on GitHub ↗','solid')+'<p class="small space">You’ll need a GitHub account to post. A maintainer reviews your report before it appears on FossTrail.</p>';
   out.hidden=false;out.scrollIntoView({block:'nearest'});
  };
 }
