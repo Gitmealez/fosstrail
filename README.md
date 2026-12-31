@@ -4,7 +4,10 @@ Started and maintained by Hexxed LLC.
 
 **[Try FossTrail](https://fosstrail.netlify.app/)** · [Estimate savings](https://fosstrail.netlify.app/#savings) · [Community](https://fosstrail.netlify.app/#community) · [How to contribute](CONTRIBUTING.md)
 
-Can you switch to open source without losing a task you depend on? Start with a subscription, find a replacement and try it on a copy of your work. The beta includes 400 paid products and 431 workflow checks. The first 47 checks summarize documentation. The other 384 are proposed trials awaiting field reports. Each tests one task. Several products can lead to the same open project. Field results are welcome.
+Can you switch to open source without losing a task you depend on? Start with a subscription, find a replacement and try it on a copy of your work. This beta focuses on 18 practical desktop switches with 32 task checks. We require a concrete use case, a free desktop install and an explicit reason to keep the paid tool. The catalog is intentionally selective.
+
+- [Install a replacement](https://fosstrail.netlify.app/#install) on macOS, Windows or Linux. Each guide names the project download, setup steps and a first test. Copyable package commands are optional and never run in the browser.
+- [Test a switch](https://fosstrail.netlify.app/#community). Verification requires two independent, reviewed public reports for the same check, platform and version within 180 days. Conflicting outcomes suspend the badge. See the [evidence rules](CONTRIBUTING.md) to submit or review results.
 
 - [Scan app names](https://fosstrail.netlify.app/#apps) from an explicitly chosen folder, dropped icons or pasted names. The scanner reads entry names only. It never opens an app or uploads your inventory. Browser support and site permissions vary. Confirm matches before adding them to Savings.
 - Paste a list of app names or select them individually. See how much switching could save annually, after hosting and setup costs. Estimates stay in memory by default. Opt in to local storage to resume later, or uncheck it to remove the saved copy. Custom bills never enter a shared checklist. We prefill selected US examples and mark missing prices. Enter only recurring costs you can actually avoid. Leave out sunk purchases.
@@ -15,7 +18,7 @@ Can you switch to open source without losing a task you depend on? Start with a 
 
 ## Run locally
 
-The site uses static HTML, CSS and JavaScript with no build step. Run `python3 -m http.server 8080 --bind 127.0.0.1` in this directory. Open http://127.0.0.1:8080 in a current browser. Forms require a configured Netlify deployment. The production source ZIP is built separately.
+The site uses static HTML, CSS and JavaScript with no build step. Run `python3 -m http.server 8080 --bind 127.0.0.1` in this directory. Open http://127.0.0.1:8080 in a current browser. Forms require a configured Netlify deployment. The production /reviewed.json rewrite reads the curated reports file from GitHub. A static host can use the bundled reports.json snapshot without the rewrite. The production source ZIP is built separately.
 
 ## Test a change
 

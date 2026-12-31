@@ -1,242 +1,335 @@
 const guides = {
-  "figma": {
-    "gain": "Penpot lets a design team edit shared components in the browser and host the workspace on its own server.",
-    "keep": "Keep Figma for projects that need live updates from a Figma library.",
-    "start": [
-      "Back up a small Figma file as .fig and export it with Penpot Exporter.",
-      "Import the .penpot copy and resize two button variants.",
-      "Keep the Figma original as the master until spacing and links match."
-    ],
-    "install": "https://help.penpot.app/technical-guide/getting-started/",
-    "license": "MPL 2.0",
-    "repo": "https://github.com/penpot/penpot",
-    "hosting": "Self-hosted",
-    "cost": "No software subscription. A private server needs hosting and maintenance."
-  },
-  "excel": {
-    "gain": "Calc lets you update Excel budgets offline and save an editable XLSX for colleagues.",
-    "keep": "Keep Excel for workbooks that rely on untested VBA macros.",
-    "start": [
-      "Duplicate one typical XLSX workbook and record its totals.",
-      "Edit a value in Calc and reopen a new XLSX copy in Excel.",
-      "Compare totals and formulas before retiring the original workbook."
-    ],
-    "install": "https://www.libreoffice.org/download/",
-    "license": "MPL 2.0",
-    "repo": "https://github.com/LibreOffice/core",
-    "hosting": "Local desktop",
-    "cost": "No software subscription. Use your existing computer and local storage."
-  },
-  "photoshop": {
-    "gain": "GIMP lets you retouch photos locally and keep layers editable in an XCF file without a subscription.",
-    "keep": "Keep Photoshop if a client needs exact PSD blending and clipping.",
-    "start": [
-      "Duplicate a layered PSD and save a PNG reference.",
-      "Edit the copy in GIMP, save as XCF and export a new PSD.",
-      "Compare the PSD against the reference and keep the original for fixes."
-    ],
-    "install": "https://www.gimp.org/downloads/",
-    "license": "GPL 3.0+",
-    "repo": "https://gitlab.gnome.org/GNOME/gimp",
-    "hosting": "Local desktop",
-    "cost": "No software subscription. Use your existing computer and local storage."
-  },
-  "fusion": {
-    "gain": "FreeCAD lets you build editable mechanical parts in local FCStd files without a cloud workspace.",
-    "keep": "Keep Fusion if you need to edit the original feature timeline.",
-    "start": [
-      "Archive the Fusion design and export one solid as STEP.",
-      "Open it in FreeCAD, measure a hole and save an FCStd copy.",
-      "Return to the archived design if you need its original parameters."
-    ],
-    "install": "https://www.freecad.org/download/",
-    "license": "GNU LGPL",
-    "repo": "https://github.com/FreeCAD/FreeCAD",
-    "hosting": "Local desktop",
-    "cost": "No software subscription. Use your existing computer and local storage."
-  },
-  "word": {
-    "gain": "Writer lets you draft and revise documents offline, then share editable DOCX copies with Word users.",
-    "keep": "Keep Word when a reviewer requires exact revision marks or pagination.",
-    "start": [
-      "Copy a DOCX with tracked edits and save a PDF reference.",
-      "Edit the copy in Writer, then save it under a new DOCX name.",
-      "Check revisions and page breaks in Word before replacing the original."
-    ],
-    "install": "https://www.libreoffice.org/download/",
-    "license": "MPL 2.0",
-    "repo": "https://github.com/LibreOffice/core",
-    "hosting": "Local desktop",
-    "cost": "No software subscription. Use your existing computer and local storage."
-  },
-  "illustrator": {
-    "gain": "Inkscape lets you edit vector paths directly in SVG files and export web graphics at custom sizes.",
-    "keep": "Keep Illustrator if you need to deliver an editable native AI file.",
-    "start": [
-      "Keep the original AI file and export a simple logo as SVG.",
-      "Change one fill in Inkscape and save a new plain SVG.",
-      "Reopen the SVG in Illustrator and revert to the AI file if paths shift."
-    ],
-    "install": "https://inkscape.org/release/",
-    "license": "GNU GPL",
-    "repo": "https://gitlab.com/inkscape/inkscape",
-    "hosting": "Local desktop",
-    "cost": "No software subscription. Use your existing computer and local storage."
-  },
-  "acrobat": {
-    "gain": "NAPS2 lets you turn existing scans into searchable PDFs on your computer without an Acrobat subscription.",
-    "keep": "Keep Acrobat for editing existing PDF text and building interactive forms.",
-    "start": [
-      "Duplicate an image-only PDF and select its OCR language in NAPS2.",
-      "Import the copy and save a searchable PDF under a new name.",
-      "Find a known phrase and retain the original scan for another pass."
-    ],
-    "install": "https://www.naps2.com/download",
-    "license": "GPL 2.0+",
-    "repo": "https://github.com/cyanfish/naps2",
-    "hosting": "Local desktop",
-    "cost": "No software subscription. Use your existing computer and local storage."
-  },
-  "powerpoint": {
-    "gain": "Impress lets you edit slides offline and export PDF handouts for anyone to read.",
-    "keep": "Keep PowerPoint for decks with precise slide masters or complex media effects.",
-    "start": [
-      "Copy a representative PPTX and export a reference PDF.",
-      "Edit a title in Impress and save a new PPTX copy.",
-      "Compare the slide layouts in PowerPoint and keep the original for delivery."
-    ],
-    "install": "https://www.libreoffice.org/download/",
-    "license": "MPL 2.0",
-    "repo": "https://github.com/LibreOffice/core",
-    "hosting": "Local desktop",
-    "cost": "No software subscription. Use your existing computer and local storage."
-  },
-  "maya": {
-    "gain": "Blender lets you edit imported meshes, assign materials and render a scene in one desktop app.",
-    "keep": "Keep Maya for rigged scenes that need the original bones and controls.",
-    "start": [
-      "Save the Maya scene and export a static prop as OBJ with its MTL file.",
-      "Import the OBJ into Blender, check scale and colors, then save as BLEND.",
-      "Keep the Maya scene for any rig or camera data the OBJ omitted."
-    ],
-    "install": "https://www.blender.org/download/",
-    "license": "GNU GPL",
-    "repo": "https://projects.blender.org/blender/blender",
-    "hosting": "Local desktop",
-    "cost": "No software subscription. Use your existing computer and local storage."
-  },
-  "camtasia": {
-    "gain": "OBS Studio lets you record a tutorial with separate microphone and desktop tracks for later editing.",
-    "keep": "Keep Camtasia if you want to trim and annotate footage in the recorder.",
-    "start": [
-      "Keep your Camtasia project and set OBS to record MKV.",
-      "Record ten seconds with a mixed track and two isolated tracks.",
-      "Remux to MP4 for an editor and retain the MKV for audio fixes."
-    ],
-    "install": "https://obsproject.com/download",
-    "license": "GPL 2.0+",
-    "repo": "https://github.com/obsproject/obs-studio",
-    "hosting": "Local desktop",
-    "cost": "No software subscription. Use your existing computer and local storage."
-  },
   "granola": {
-    "gain": "Meetily can transcribe meetings and draft summaries on your own computer without a bot joining the call.",
-    "keep": "Keep Granola if people still rely on your shared note links or folders.",
+    "gain": "Record a meeting locally and turn it into notes with a decision and a deadline.",
+    "keep": "Keep Granola for shared note links, calendar workflows or teams that rely on a central archive.",
     "start": [
-      "Choose Community and download local speech and summary models.",
-      "Get consent before recording and try a short meeting with a known action item.",
-      "Save a plain-text copy and keep your original Granola notes and links intact."
+      "Choose the free Community edition. On Mac it needs Apple silicon and macOS 14.2 or newer. Allow space for speech and summary models.",
+      "Download a local speech model, choose your microphone and confirm system audio access.",
+      "Record yourself reading a fictional action item. Check the transcript before trying a real meeting."
     ],
-    "install": "https://meetily.ai/free",
+    "install": "https://meetily.ai/downloads",
     "license": "MIT",
     "repo": "https://github.com/Zackriya-Solutions/meetily",
     "hosting": "Local desktop",
     "cost": "Meetily Community Edition is free for personal use. Local processing needs compatible hardware and model downloads. No paid API required.",
-    "platforms": "macOS 14.2+ (Apple silicon), Windows, Linux"
+    "platforms": "macOS 14.2+ (Apple silicon), Windows, Linux",
+    "packages": {
+      "brew": "meetily"
+    }
   },
   "wispr": {
-    "gain": "Handy turns speech into text at your cursor even when your Mac is offline.",
-    "keep": "Keep Wispr Flow if you need its phone keyboard or automatic app-specific writing styles.",
+    "gain": "Dictate into desktop apps with a local model and your own keyboard shortcut.",
+    "keep": "Keep Wispr Flow for phone dictation, shared dictionaries or app-specific writing styles.",
     "start": [
-      "Install the Mac build and review microphone and Accessibility permissions.",
-      "Download Whisper Small and dictate into a blank TXT file with cloud processing off.",
-      "Compare with your usual dictation and keep your old shortcut available until satisfied."
+      "Choose the build for your processor. You’ll need a microphone and space for a speech model.",
+      "Download a local model and set a shortcut. Review microphone and text insertion permissions.",
+      "Speak a line into a blank note and confirm the words land at the cursor."
     ],
     "install": "https://handy.computer/download",
     "license": "MIT",
     "repo": "https://github.com/cjpais/Handy",
     "hosting": "Local desktop",
-    "cost": "Free dictation uses your computer and a local speech model such as Whisper Small (about 487 MB). No paid API is required.",
-    "platforms": "macOS (Intel or Apple silicon), Windows, Linux"
+    "cost": "Free local dictation requires a speech model download. Model sizes vary. No paid API is required.",
+    "platforms": "macOS (Intel or Apple silicon), Windows, Linux",
+    "packages": {
+      "brew": "handy"
+    }
   },
-  "zapier": {
-    "gain": "Rebuild schedules and filters visually on a computer you control.",
-    "keep": "Keep a Zap active until its replacement works with the external services you use.",
+  "excel": {
+    "gain": "Edit everyday spreadsheets and check formulas against your original workbook.",
+    "keep": "Keep Excel for untested VBA, complex data models, linked workbooks or live coauthoring.",
     "start": [
-      "Install Node-RED locally using Node.js or Docker. Keep the editor private.",
-      "Rebuild one trigger and filter using sample data and a Debug output.",
-      "Compare the results with Zapier before enabling any live actions."
+      "Install the free LibreOffice suite once. Calc, Writer and Impress share the same download.",
+      "Open Calc. Save a blank workbook in its native ODS format, then export a copy as XLSX.",
+      "Reopen the copy and compare the total of two numeric cells. Leave macros disabled."
     ],
-    "install": "https://nodered.org/docs/getting-started/local",
-    "license": "Apache 2.0",
-    "repo": "https://github.com/node-red/node-red",
-    "hosting": "Self-hosted",
-    "cost": "No license fee, but you supply a running computer and any paid integrations.",
-    "platforms": "Browser · Node.js or Docker"
+    "install": "https://www.libreoffice.org/download/",
+    "license": "MPL 2.0",
+    "repo": "https://github.com/LibreOffice/core",
+    "hosting": "Local desktop",
+    "cost": "No software subscription. Use your existing computer and local storage.",
+    "packages": {
+      "brew": "libreoffice",
+      "win": "TheDocumentFoundation.LibreOffice",
+      "flat": "org.libreoffice.LibreOffice"
+    }
   },
-  "notion": {
-    "gain": "Host a searchable team wiki with books, chapters and editable pages.",
-    "keep": "Keep Notion for linked databases until you have separately tested a replacement for those workflows.",
+  "evernote": {
+    "gain": "Move a notebook into Joplin and search your notes and attachments offline.",
     "start": [
-      "Install BookStack on a fresh Ubuntu server using the official guide.",
-      "Export a small handbook from Notion as Markdown & CSV and keep the original ZIP.",
-      "Rebuild one chapter, then check its links and reader permissions with a test account."
+      "Install Joplin Desktop. An optional hosted sync subscription is separate from local notes.",
+      "Create a local profile. Export one small notebook from Evernote as ENEX and keep a backup.",
+      "Import that ENEX file and find a tagged note by a word in its body."
     ],
-    "install": "https://www.bookstackapp.com/docs/admin/installation/",
-    "license": "MIT",
-    "repo": "https://codeberg.org/bookstack/bookstack",
-    "hosting": "Self-hosted",
-    "cost": "No license fee, but you supply a PHP web server, database and backups.",
-    "platforms": "Browser · PHP and MySQL or MariaDB"
+    "keep": "Keep Evernote if annotated scans, internal links or shared notebooks fail your trial.",
+    "install": "https://joplinapp.org/help/install/",
+    "license": "Open-source desktop edition",
+    "repo": "https://github.com/laurent22/joplin",
+    "hosting": "Local desktop",
+    "cost": "Free for this local workflow. Optional services, sync or extensions may cost extra.",
+    "packages": {
+      "brew": "joplin",
+      "win": "Joplin.Joplin"
+    }
   },
-  "dropbox": {
-    "gain": "Sync files between devices and share folders using storage you control.",
-    "keep": "Keep Dropbox available while contacts still rely on its shared links or version history.",
+  "word": {
+    "gain": "Write and revise DOCX files locally, then check comments and page breaks.",
+    "keep": "Keep Word when reviewers require exact tracked changes, pagination or Microsoft 365 collaboration.",
     "start": [
-      "Follow the Nextcloud All-in-One Docker guide and set up a separate backup location.",
-      "Connect the desktop client and copy a small sample into a new folder outside Dropbox.",
-      "Check sync, link permissions and a restore before moving more files."
+      "Install LibreOffice once. Writer is included with Calc and Impress.",
+      "Launch Writer. Create a one-page document with a comment and save it first as ODT.",
+      "Save a DOCX copy and reopen it. Check that the comment and line breaks survived."
     ],
-    "install": "https://github.com/nextcloud/all-in-one",
-    "license": "AGPL 3.0",
-    "repo": "https://github.com/nextcloud/server",
-    "hosting": "Self-hosted",
-    "cost": "No license fee, but you supply the server, storage and backups.",
-    "platforms": "Browser · Windows, macOS, Linux, iOS, Android"
+    "install": "https://www.libreoffice.org/download/",
+    "license": "MPL 2.0",
+    "repo": "https://github.com/LibreOffice/core",
+    "hosting": "Local desktop",
+    "cost": "No software subscription. Use your existing computer and local storage.",
+    "packages": {
+      "brew": "libreoffice",
+      "win": "TheDocumentFoundation.LibreOffice",
+      "flat": "org.libreoffice.LibreOffice"
+    }
   },
-  "plausible": {
-    "gain": "Track page views and keep site statistics on your own server.",
-    "keep": "Keep Cloud if you depend on managed updates, marketing funnels or revenue goals.",
+  "powerpoint": {
+    "gain": "Create a simple deck, edit grouped objects and share a PDF.",
+    "keep": "Keep PowerPoint if your deck depends on complex masters, animations or embedded media.",
     "start": [
-      "Follow the official Docker Compose guide and configure a domain for your instance.",
-      "Add a test site and verify that one visit reaches the CE dashboard.",
-      "Compare historical imports and set up backups before changing the live tracking snippet."
+      "Install the LibreOffice suite once. Impress shares its download with Writer and Calc.",
+      "Open Impress, skip the templates and make two slides using fonts installed locally.",
+      "Export a PDF and check the second slide for cut-off labels."
     ],
-    "install": "https://github.com/plausible/community-edition",
-    "license": "AGPL 3.0+",
-    "repo": "https://github.com/plausible/analytics",
-    "hosting": "Self-hosted",
-    "cost": "No license fee, but you supply a server with a recommended 2 GB of RAM or more.",
-    "platforms": "Browser · Docker Compose"
+    "install": "https://www.libreoffice.org/download/",
+    "license": "MPL 2.0",
+    "repo": "https://github.com/LibreOffice/core",
+    "hosting": "Local desktop",
+    "cost": "No software subscription. Use your existing computer and local storage.",
+    "packages": {
+      "brew": "libreoffice",
+      "win": "TheDocumentFoundation.LibreOffice",
+      "flat": "org.libreoffice.LibreOffice"
+    }
+  },
+  "postman": {
+    "gain": "Run local API collections in Bruno and keep request files in version control.",
+    "start": [
+      "Choose Bruno’s free desktop build. Use a sandbox endpoint and fictional values.",
+      "Create a local collection in an empty folder. Import a sanitized collection or build one GET request.",
+      "Send the request to a test endpoint and compare its status and response fields."
+    ],
+    "keep": "Keep Postman if you rely on hosted monitors, team workspaces or scripts that fail in Bruno.",
+    "install": "https://www.usebruno.com/downloads",
+    "license": "Open-source desktop edition",
+    "repo": "https://github.com/usebruno/bruno",
+    "hosting": "Local desktop",
+    "cost": "Free for this local workflow. Optional services, sync or extensions may cost extra.",
+    "packages": {
+      "brew": "bruno",
+      "win": "Bruno.Bruno",
+      "flat": "com.usebruno.Bruno"
+    }
+  },
+  "illustrator": {
+    "gain": "Edit vector logos as SVG and export transparent PNGs.",
+    "keep": "Keep Illustrator for editable AI delivery, specialized effects or print workflows that require exact output.",
+    "start": [
+      "Download the stable Inkscape desktop release for your operating system.",
+      "Make a new SVG. Draw a path and label it with a font available on both systems.",
+      "Reopen the SVG and export a PNG. Check the edges over a dark background."
+    ],
+    "install": "https://inkscape.org/release/",
+    "license": "GNU GPL",
+    "repo": "https://gitlab.com/inkscape/inkscape",
+    "hosting": "Local desktop",
+    "cost": "No software subscription. Use your existing computer and local storage.",
+    "packages": {
+      "brew": "inkscape",
+      "win": "Inkscape.Inkscape",
+      "flat": "org.inkscape.Inkscape"
+    }
+  },
+  "adobe-audition": {
+    "gain": "Clean up steady background noise and trim spoken audio in Audacity.",
+    "start": [
+      "Choose the free Audacity desktop editor. Use a duplicate WAV recording.",
+      "Import your copy and save an Audacity project in a separate folder.",
+      "Trim one second from the end, export a fresh WAV and play it outside the editor."
+    ],
+    "keep": "Keep Audition for Premiere integration, required plug-ins or sessions you cannot rebuild.",
+    "install": "https://www.audacityteam.org/download/",
+    "license": "Open-source desktop edition",
+    "repo": "https://github.com/audacity/audacity",
+    "hosting": "Local desktop",
+    "cost": "Free for this local workflow. Optional services, sync or extensions may cost extra.",
+    "packages": {
+      "brew": "audacity",
+      "win": "Audacity.Audacity"
+    }
+  },
+  "bandicam": {
+    "gain": "Capture a screen tutorial with your microphone and save the recording locally.",
+    "start": [
+      "Choose OBS Studio and allow capture of only the window and audio you intend to record.",
+      "Run the setup wizard for recording. Add a window capture source and check your microphone meter.",
+      "Record ten seconds in a blank window and play the local file back."
+    ],
+    "keep": "Keep Bandicam if your particular game capture, overlays or hardware encoder fails the test.",
+    "install": "https://obsproject.com/download",
+    "license": "Open-source desktop edition",
+    "repo": "https://github.com/obsproject/obs-studio",
+    "hosting": "Local desktop",
+    "cost": "Free for this local workflow. Optional services, sync or extensions may cost extra.",
+    "packages": {
+      "brew": "obs",
+      "win": "OBSProject.OBSStudio",
+      "flat": "com.obsproject.Studio"
+    }
+  },
+  "lucidchart": {
+    "gain": "Build flowcharts with labeled connectors and save editable diagrams locally.",
+    "start": [
+      "Get draw.io Desktop from the project’s release page. Choose a stable installer for your system.",
+      "Create a blank local diagram and connect two shapes with an arrow.",
+      "Save as .drawio, reopen the file and move a shape to test its connector."
+    ],
+    "keep": "Keep Lucidchart for real-time collaboration, linked data or private templates you cannot reproduce.",
+    "install": "https://github.com/jgraph/drawio-desktop/releases",
+    "license": "Open-source desktop edition",
+    "repo": "https://github.com/jgraph/drawio-desktop",
+    "hosting": "Local desktop",
+    "cost": "Free for this local workflow. Optional services, sync or extensions may cost extra.",
+    "packages": {
+      "brew": "drawio",
+      "win": "JGraph.Draw"
+    }
+  },
+  "abbyy-finereader-pdf": {
+    "gain": "Turn scans into searchable PDFs using NAPS2 and local OCR.",
+    "start": [
+      "Install NAPS2 and use an image-only PDF with fictional text. A scanner is optional.",
+      "Open OCR settings and download the language used in your sample.",
+      "Enable OCR for PDF output, save a new copy and search it for a printed word."
+    ],
+    "keep": "Keep FineReader for editable layout reconstruction, complex tables or exact document comparisons.",
+    "install": "https://www.naps2.com/download",
+    "license": "Open-source desktop edition",
+    "repo": "https://github.com/cyanfish/naps2",
+    "hosting": "Local desktop",
+    "cost": "Free for this local workflow. Optional services, sync or extensions may cost extra.",
+    "packages": {
+      "brew": "naps2",
+      "win": "Cyanfish.NAPS2",
+      "flat": "com.naps2.Naps2"
+    }
+  },
+  "adobe-lightroom": {
+    "gain": "Develop RAW photos and export JPEGs from a local collection.",
+    "start": [
+      "Check that darktable supports your camera. Use copies in a separate folder.",
+      "Import two sample images into lighttable. Open one in darkroom and adjust exposure.",
+      "Export a new JPEG and check skin tones and highlights beside your original."
+    ],
+    "keep": "Keep Lightroom if cloud sync, mobile editing, presets or an existing edit history are essential.",
+    "install": "https://www.darktable.org/install/",
+    "license": "Open-source desktop edition",
+    "repo": "https://github.com/darktable-org/darktable",
+    "hosting": "Local desktop",
+    "cost": "Free for this local workflow. Optional services, sync or extensions may cost extra.",
+    "packages": {
+      "win": "darktable.darktable"
+    }
+  },
+  "clip-studio-paint": {
+    "gain": "Draw pressure-sensitive strokes on layers and export finished artwork.",
+    "start": [
+      "Install Krita’s free desktop build. Confirm your drawing tablet works in the operating system.",
+      "Open a blank canvas. Choose a pressure-sensitive brush and draw on a new layer.",
+      "Save the layered KRA file, reopen it and export a PNG for comparison."
+    ],
+    "keep": "Keep Clip Studio for specialized comic tools, brushes or editable CLIP files your team needs.",
+    "install": "https://krita.org/en/download/",
+    "license": "Open-source desktop edition",
+    "repo": "https://github.com/KDE/krita",
+    "hosting": "Local desktop",
+    "cost": "Free for this local workflow. Optional services, sync or extensions may cost extra.",
+    "packages": {
+      "brew": "krita",
+      "win": "KDE.Krita",
+      "flat": "org.kde.krita"
+    }
+  },
+  "adobe-premiere-pro": {
+    "gain": "Cut footage, add titles and render short videos using your original clips.",
+    "start": [
+      "Download the stable Kdenlive editor. Leave your Premiere project and media untouched.",
+      "Start a new project, match your clip’s frame rate and drag a copy onto the timeline.",
+      "Trim a short clip and render an MP4. Play the exported file outside Kdenlive."
+    ],
+    "keep": "Keep Premiere for native project handoff, linked compositions or third-party effects you cannot recreate.",
+    "install": "https://kdenlive.org/download/",
+    "license": "Open-source desktop edition",
+    "repo": "https://github.com/KDE/kdenlive",
+    "hosting": "Local desktop",
+    "cost": "Free for this local workflow. Optional services, sync or extensions may cost extra.",
+    "packages": {
+      "brew": "kdenlive",
+      "win": "KDE.Kdenlive",
+      "flat": "org.kde.kdenlive"
+    }
+  },
+  "photoshop": {
+    "gain": "Retouch photos on layers and export web images with GIMP.",
+    "keep": "Keep Photoshop for complex smart objects, precise PSD blending or production files a client must edit.",
+    "start": [
+      "Use the stable GIMP release. Duplicate the image and keep the original PSD untouched.",
+      "Open the copy and save an XCF master. Add a separate layer for retouching.",
+      "Export a PNG and check the result at full size before testing PSD exchange."
+    ],
+    "install": "https://www.gimp.org/downloads/",
+    "license": "GPL 3.0+",
+    "repo": "https://gitlab.gnome.org/GNOME/gimp",
+    "hosting": "Local desktop",
+    "cost": "No software subscription. Use your existing computer and local storage.",
+    "packages": {
+      "brew": "gimp",
+      "win": "GIMP.GIMP",
+      "flat": "org.gimp.GIMP"
+    }
+  },
+  "datagrip": {
+    "gain": "Query a development database and export filtered results in DBeaver Community.",
+    "start": [
+      "Choose Community Edition. Use a disposable database with no customer information.",
+      "Connect to a test database, selecting its driver when prompted. Open the SQL editor.",
+      "Run a read-only sample query and export two rows to CSV."
+    ],
+    "keep": "Keep DataGrip for advanced refactoring, proprietary drivers or IDE integrations you depend on.",
+    "install": "https://dbeaver.io/download/",
+    "license": "Open-source desktop edition",
+    "repo": "https://github.com/dbeaver/dbeaver",
+    "hosting": "Local desktop",
+    "cost": "Free for this local workflow. Optional services, sync or extensions may cost extra.",
+    "packages": {
+      "brew": "dbeaver-community",
+      "win": "DBeaver.DBeaver.Community"
+    }
+  },
+  "ynab": {
+    "gain": "Manage envelope budgets locally with manual transactions and category balances.",
+    "start": [
+      "Choose Actual Budget’s desktop download. A local trial needs no bank connection or server.",
+      "Create an offline budget with a fictional account and assign a starting balance to groceries.",
+      "Enter a small expense, then a refund. Compare the remaining amount with your calculation."
+    ],
+    "keep": "Keep YNAB if automatic bank imports, mobile sync or family sharing are essential.",
+    "install": "https://actualbudget.org/download/",
+    "license": "Open-source desktop edition",
+    "repo": "https://github.com/actualbudget/actual",
+    "hosting": "Local desktop",
+    "cost": "Free for this local workflow. Optional services, sync or extensions may cost extra.",
+    "packages": {
+      "brew": "actual",
+      "flat": "com.actualbudget.actual"
+    }
   }
 };
-
-for(const r of routes.filter(x=>x.scope==='trial')){
- const local=r.hosting==='Local desktop';
- guides[r.id]={
-  gain:'Try '+r.example+' in '+r.to+'. '+(local?'Run the core workflow on your computer and keep control of your working files.':'Host the workspace on your infrastructure and choose how you handle access, updates and backups.'),
-  start:['Use the project link to check the open edition, license and requirements.','Set up a separate trial with sample data. Keep your original account and a backup.','Run the check below, compare the output and test how to move back.'],
-  keep:r.limit,install:r.url,license:'Check edition terms',repo:r.repo,hosting:r.hosting,
-  cost:local?'Allow for hardware, optional sync and add-ons. Some models and plug-ins have separate terms.':'Plan for hosting, maintenance, email delivery and backups. Check which features require a paid edition.'
- };
-}

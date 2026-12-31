@@ -722,3 +722,70 @@ footer strong{font-size:1.1rem}.discovery{max-width:930px}
 }
 #main:focus-visible{outline:none}
 #stopScan[hidden]{display:none}
+
+
+/* Guides and community reports */
+.tilewrap{display:flex;flex-direction:column}
+.tilewrap .tile{display:flex;flex-direction:column;flex:1}
+.tilewrap .tile p{padding-bottom:16px}
+.tilewrap .tile .labels{margin-top:auto;gap:10px}
+.cardFoot{flex-wrap:wrap;gap:5px}
+.cardFoot a,.cardFoot button{font-size:.88rem}
+.cardFoot button{padding:8px 6px}
+.proofTop,.reviewRow,.installPath,.copyRow{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.proofTop{margin-top:14px;flex-wrap:wrap;gap:10px}
+.proofLabel{font-size:.89rem;font-weight:580;overflow-wrap:anywhere}
+.proof ul,.setup ol,.reportPage ol{padding-left:21px;line-height:1.6}
+.proof li{overflow-wrap:anywhere}
+.planInstall{margin-left:12px}
+#reviewBoard,.setup .guide,.reportPage .guide{margin-bottom:18px}
+#reviewBoard{border-top:var(--border);padding:25px 0 12px}
+#reviewBoard .filters{gap:8px}
+#feedLine{color:var(--ink);font-weight:600;margin:18px 0}
+#searchTests,.reportForm input:not([type=checkbox]),.reportForm select,.reportForm textarea{
+ color:var(--ink);background:var(--bg);border:var(--border);border-radius:10px;width:100%;min-height:44px;padding:10px 12px;min-width:0
+}
+#searchTests{background:var(--panel);flex:1;min-width:min(240px,100%)}
+#testList{max-height:510px;overflow:auto;overscroll-behavior:contain;scrollbar-color:var(--faint) var(--panel);margin:16px 0 18px;border:var(--border);border-radius:14px;background:var(--panel)}
+.reviewRow{padding:18px 20px;border-bottom:var(--border)}
+.reviewRow:last-child{border:0}
+.reviewRow h3{font-size:1.13rem;margin:5px 0}
+.reviewRow h3 a{color:var(--ink);text-decoration:none}
+.reviewRow h3 a:hover{color:var(--light);text-decoration:underline}
+.reviewRow .light{min-width:max-content}
+.reviewRow .small{color:var(--sub)}
+#reviewBoard .actions{gap:20px}
+.installPath{background:var(--bg);border:var(--border);border-radius:12px;padding:20px;margin-top:18px}
+.installPath .solid,.copyRow button{flex-shrink:0}
+.installPath p,.commandBlock p,.setup li,.reportPage li{margin:8px 0}
+.setup .setupNeed{margin:18px 0}
+.setup .warning{color:var(--warn)}
+.commandBlock{margin-top:20px}
+.commandBlock summary{font-weight:600;cursor:pointer;color:var(--brand)}
+.copyRow{padding:13px 15px;border-radius:12px;border:var(--border);background:var(--bg);margin:15px 0}
+.copyRow code,#draft pre{white-space:pre-wrap;overflow-wrap:anywhere;font: .94rem/1.6 ui-monospace,monospace}
+.reportPage{max-width:765px}
+.reportPage h2{margin-bottom:10px}
+.formGrid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.reportForm label{display:grid;gap:6px;margin:14px 0 0;min-width:0}
+.reportForm .checklist{display:flex;gap:12px;align-items:center}
+.reportForm .checklist input{width:18px;height:18px;flex-shrink:0}
+.reportForm #draftError{margin-top:12px;color:var(--error)}
+.reportForm button{margin-top:10px}
+#draft{margin-top:20px;padding-top:18px;border-top:var(--border)}
+#draft pre{background:var(--bg);padding:16px;border-radius:10px}
+@media(max-width:740px){
+ .copyRow,.installPath{align-items:flex-start;flex-direction:column;gap:10px;padding:15px}
+ .installPath .solid{max-width:100%;text-align:center}
+ .reviewRow{padding:15px 13px;gap:9px;align-items:flex-start;flex-direction:column}
+ .formGrid{grid-template-columns:minmax(0,1fr)}
+ .setup .guide,.reportPage .guide{padding:16px}
+ .setup .filters button,#reviewBoard .filters button{padding:8px 12px}
+ #searchTests{flex-basis:100%}
+}
+@media(max-width:380px){
+ .cardFoot,.tilewrap .cardFoot{margin-inline:11px}
+ .cardFoot a,.cardFoot button{font-size:.81rem;padding-inline:2px}
+ .setup .filters button,#reviewBoard .filters button{font-size:.85rem;padding:8px 10px}
+}
+

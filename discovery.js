@@ -2,28 +2,33 @@
 // Only inspect item names. No file reads, shortcut resolution, uploads or saved handles.
 const appSuffix=/\.(?:app|lnk|desktop|exe|appimage)$/i;
 const folderLimit=1600;
-const vendorFolder=/^(?:Adobe|Autodesk|Microsoft|Zoom|JetBrains|Maxon|Blackmagic Design|Avid|Corel|Wondershare|Steinberg)(?:[ ._-]|$)/i;
+const vendorFolder=/^(?:Adobe|Microsoft|JetBrains|ABBYY|CELSYS|Bandicam)(?:[ ._-]|$)/i;
 const appToken=name=>name.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
 const appLookup=new Map(routes.map(r=>[appToken(r.from),r.id]));
 const knownNames={
- zoomus:'zoom',zoomworkplace:'zoom',uszoomzoom:'zoom',comslackslack:'slack',slackdesktop:'slack',
- comdiscordappdiscord:'discord',comgetpostmanpostman:'postman',comticktickticktick:'ticktick',
- comtodoisttodoist:'todoist',mdobsidianobsidian:'obsidian-sync',commicrosoftteams:'microsoft-teams',
- chatgptdesktop:'chatgpt',claudedesktop:'claude',comopenaichatgpt:'chatgpt',notiondesktop:'notion',
- microsoftword:'word',microsoftpowerpoint:'powerpoint',microsoftexcel:'excel',winword:'word',
- powerpnt:'powerpoint',microsoftteamsworkorschool:'microsoft-teams',microsoftteamsclassic:'microsoft-teams',
- msteams:'microsoft-teams',microsoftonedrive:'onedrive',onedrivepersonal:'onedrive',
- adobephotoshop:'photoshop',adobeillustrator:'illustrator',adobeacrobat:'acrobat',acrobat:'acrobat',
- adobeacrobatpro:'acrobat',adobeacrobatdc:'acrobat',adobeacrobatprodc:'acrobat',adobeaftereffects:'after-effects',
- adobelightroomclassic:'adobe-lightroom',adobepremiere:'adobe-premiere-pro',adobelightroomcc:'adobe-lightroom',
- autodeskmaya:'maya',autodeskfusion:'fusion',autodeskfusion360:'fusion',fusion360:'fusion',
- autodeskautocad:'autocad',autodesk3dsmax:'3ds-max',jetbrainsdatagrip:'datagrip',
- techsmithcamtasia:'camtasia',techsmithsnagit:'snagit',obsidian:'obsidian-sync',boxdrive:'box',
- dropboxdesktop:'dropbox',googledrivefordesktop:'google-drive',logicprox:'logic-pro',finalcutprox:'final-cut-pro',
- windsurf:'devin-desktop-windsurf',loomdesktop:'loom',keeperpasswordmanager:'keeper',
- onepassword:'1password',githubcopilotforxcode:'github-copilot',gitkraken:'gitkraken-desktop',
- '1password7':'1password','1password8':'1password',wisprflowdesktop:'wispr',evernotedesktop:'evernote',
- megasync:'mega',obsidiansync:'obsidian-sync'
+  "granolaai": "granola",
+  "wisprflowdesktop": "wispr",
+  "comgetpostmanpostman": "postman",
+  "postmandesktop": "postman",
+  "microsoftword": "word",
+  "microsoftexcel": "excel",
+  "microsoftpowerpoint": "powerpoint",
+  "powerpnt": "powerpoint",
+  "winword": "word",
+  "adobephotoshop": "photoshop",
+  "adobeillustrator": "illustrator",
+  "adobeaudition": "adobe-audition",
+  "adobepremiere": "adobe-premiere-pro",
+  "premierepro": "adobe-premiere-pro",
+  "adobelightroomclassic": "adobe-lightroom",
+  "adobelightroomcc": "adobe-lightroom",
+  "lightroom": "adobe-lightroom",
+  "jetbrainsdatagrip": "datagrip",
+  "clipstudiopaintex": "clip-studio-paint",
+  "clipstudiopaintpro": "clip-studio-paint",
+  "evernotedesktop": "evernote",
+  "abbyyfinereader": "abbyy-finereader-pdf",
+  "bdcam": "bandicam"
 };
 function installedMatch(value,manual=false){
  if(typeof value!=='string'||value.length>1000)return null;

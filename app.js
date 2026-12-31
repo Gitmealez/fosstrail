@@ -1,16 +1,16 @@
 'use strict';
 const $=id=>document.getElementById(id),main=$('main'),box=$('box'),form=$('feedback');
 const names={ready:'Documented',check:'Check first',gap:'Known gap'},glyph={ready:'✓',check:'△',gap:'×'};
-const notes={figma:'Move components, resize layouts and check what stays in sync.',excel:'Check workbook edits, VBA macros and formula results.',photoshop:'Test layered PSDs, blend modes and print color.',fusion:'Move a solid model and check which edits survive STEP.',word:'Review documents, tracked changes and table layout.',illustrator:'Move vector paths, edit text and export transparent art.',acrobat:'Make scans searchable and extract multilingual text.',powerpoint:'Check slide masters, grouped shapes and PDF exports.',maya:'Move geometry and materials, then check rig support.',camtasia:'Record tutorials, split audio tracks and convert to MP4.'};
+const notes=Object.fromEntries(routes.map(r=>[r.id,guides[r.id].gain]));
 const colors={};
-
-Object.assign(notes,{granola:'Transcribe calls and summarize decisions on your own machine.',wispr:'Dictate offline, teach it names and control your history.',notion:'Move team docs to a wiki you control. Check imports first.',zapier:'Run automations on your own hardware, even on a schedule.',dropbox:'Sync files and share folders from your own server.',plausible:'Host your traffic dashboard and see which reports transfer.'});
 const tasks=new Map(routes.flatMap(r=>r.tasks.map((t,i)=>[r.id+'-'+i,{...t,r,id:r.id+'-'+i}])));
 const safe=x=>String(x).replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
 const get=k=>{try{let a=JSON.parse(localStorage.getItem('ft1-'+k));return new Set(Array.isArray(a)?a.filter(x=>tasks.has(x)):[])}catch{return new Set()}};
+// Keep retired plan entries intact for people using a previous release.
+const retired=k=>{try{return JSON.parse(localStorage.getItem('ft1-'+k)||'[]').filter(x=>typeof x==='string'&&/^[a-z0-9-]{1,80}$/.test(x)&&!tasks.has(x))}catch{return []}};
 let plan=get('plan'),done=get('done'),query='',filter='All',timer,returnTile='',feedbackTicket=0;
 const valid=ids=>[...new Set(ids.filter(k=>tasks.has(k)))];
-function sync(){ $('total').textContent=plan.size;try{for(let [key,set] of [['plan',plan],['done',done]])localStorage.setItem('ft1-'+key,JSON.stringify([...set]))}catch{notify('This plan lasts until you close the page. Export to keep it.')} }
+function sync(){ $('total').textContent=plan.size;try{for(let [key,set] of [['plan',plan],['done',done]])localStorage.setItem('ft1-'+key,JSON.stringify([...set,...retired(key)]))}catch{notify('This plan lasts until you close the page. Export to keep it.')} }
 function notify(message){$('toast').hidden=false;$('toast').textContent=message;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,3100)}
 const icon=(id,to=false)=>{
  const label=colors[id][to?1:0];
@@ -19,7 +19,7 @@ const icon=(id,to=false)=>{
 const pair=r=>icon(r.id)+'<span class="bridge" aria-hidden="true">/</span>'+icon(r.id,true);
 function legend(list){return Object.keys(names).map(k=>{let n=list.filter(x=>x.status===k).length;return n?'<span class="'+k+'"><b aria-hidden="true">'+glyph[k]+'</b> '+n+' '+({ready:'documented',check:'to check',gap:n===1?'gap':'gaps'})[k]+'</span>':''}).join('')}
 function parseStack(raw){
- const aliases={'wispr':'wisprflow','adobephotoshop':'photoshop','adobeillustrator':'illustrator','adobeacrobat':'acrobatpro','openai':'chatgpt','gemini':'googlegemini','chatgptplus':'chatgpt','claudepro':'claude','wisprflowpro':'wisprflow','granolabusiness':'granola','microsoftword':'word','microsoftexcel':'excel','microsoftpowerpoint':'powerpoint','zoomworkplace':'zoom','googledrive':'googledrive','hubspot':'hubspotsaleshub','salesforce':'salesforcesalescloud','monday':'mondaycom','msproject':'microsoftproject','otter':'otterai','mirostarter':'miro','slackpro':'slack'};
+ const aliases={wispr:'wisprflow',adobephotoshop:'photoshop',adobeillustrator:'illustrator',wisprflowpro:'wisprflow',granolabusiness:'granola',microsoftword:'word',microsoftexcel:'excel',microsoftpowerpoint:'powerpoint',lightroom:'adobelightroom',premierepro:'adobepremierepro',audition:'adobeaudition',abbyyfinereader:'abbyyfinereaderpdf'};
  const added=new Set(),missing=[];let adobe=false;
  for(const item of raw.split(/[,\n]+/).map(s=>s.trim()).filter(Boolean)){
   const word=normalize(item);
@@ -40,28 +40,16 @@ const catalogCategories=[...new Set(routes.map(r=>r.category))].sort((a,b)=>a.lo
 const byTopic=(label='All categories')=>'<option value="">'+label+'</option>'+catalogCategories.map(c=>'<option>'+safe(c)+'</option>').join('');
 const normalize=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'');
 const initials=x=>(x.split(/[ .-]+/).map(w=>w[0]).join('').slice(0,2)||x[0]).toUpperCase();
-const extraWords={fusion:'Autodesk Fusion 360 CAD',photoshop:'Adobe',acrobat:'Adobe OCR',illustrator:'Adobe',word:'Microsoft office 365',excel:'Microsoft office 365 .xlsm',powerpoint:'Microsoft office 365',maya:'Autodesk','after-effects':'Adobe','3ds-max':'Autodesk',wispr:'whisper voice dictation','google-gemini':'Gemini Advanced',chatgpt:'OpenAI GPT Plus',claude:'Anthropic Pro',zoom:'Zoom Workplace',figma:'Figma Professional',granola:'Granola AI meetings'};
-const relatedWords={
- 'Projects':'project management gantt project planning','Tasks':'task management todo list to do kanban productivity',
- 'Meetings':'video conferencing meeting software call recorder','AI assistants':'AI chatbot generative AI chat bot',
- 'Notes':'note taking note-taking notebook','Team chat':'messaging team communication team collaboration',
- 'Passwords':'password manager password vault','Websites':'site builder website builder',
- 'Whiteboards':'online whiteboard brainstorming','Diagrams':'flowchart mind map',
- 'Recording':'screen capture screen recorder','Forms':'form builder','CRM':'customer relationship management',
- 'Scheduling':'appointment booking scheduler','Help desk':'customer support ticketing',
- 'Web analytics':'traffic tracking website analytics','E-signatures':'sign pdf electronic signature',
- 'Design':'graphic design vector graphics','Photo':'photo editing image editor','Video':'video editing video editor',
- 'Storage':'file sharing cloud storage','AI coding':'ai code assistant','Office':'microsoft office suite'
-};
+const extraWords={photoshop:'Adobe retouch',illustrator:'Adobe graphic design vector',wispr:'whisper voice dictation speech to text',granola:'meeting notes transcription recorder',evernote:'note taking notebooks',bandicam:'screen recording capture',lucidchart:'flowchart diagram',ynab:'budget finance',datagrip:'database SQL',postman:'api REST',excel:'microsoft office spreadsheet',word:'microsoft office documents',powerpoint:'microsoft office presentations','abbyy-finereader-pdf':'OCR PDF scan','adobe-audition':'edit audio podcasts','adobe-premiere-pro':'video editor','adobe-lightroom':'photo editing camera','clip-studio-paint':'comic illustration drawing'};
 const searchTable=routes.map(r=>{
  if(!colors[r.id])colors[r.id]=[({photoshop:'Ps',illustrator:'Ai',excel:'X',powerpoint:'P',acrobat:'Ac'})[r.id]||initials(r.from),initials(r.to)];
  if(!notes[r.id])notes[r.id]='Test '+r.example+'.';
- return {r,paid:normalize(r.from),to:normalize(r.to),str:normalize([r.from,r.to,r.category,relatedWords[r.category]||'',adobeApps.includes(r.id)?'Adobe CC Adobe Creative Cloud Pro':'',officeApps.includes(r.id)?'Microsoft Office 365 MS Office':'',({notion:'knowledge base wiki note taking',dropbox:'file sharing cloud storage',plausible:'website analytics',zapier:'workflow automation',granola:'meeting notes transcription',wispr:'speech to text voice typing',camtasia:'screen recording'})[r.id]||'',extraWords[r.id]||'',notes[r.id],guides[r.id].hosting,bills[billId(r.id,false)][0],...r.tasks.flatMap(t=>[t.name,t.note])].join(' '))};
+ return {r,paid:normalize(r.from),to:normalize(r.to),str:normalize([r.from,r.to,r.category,adobeApps.includes(r.id)?'Adobe CC Adobe Creative Cloud Pro':'',officeApps.includes(r.id)?'Microsoft Office 365 MS Office':'',extraWords[r.id]||'',notes[r.id],guides[r.id].hosting,bills[billId(r.id,false)][0],...r.tasks.flatMap(t=>[t.name,t.note])].join(' '))};
 });
 function resultsFor(q='',category='',mode='All',sort='featured'){
  const words=q.toLowerCase().split(/\s+/).map(normalize).filter(Boolean),term=normalize(q);
  const score=x=>x.paid===term?0:x.paid.startsWith(term)?1:x.paid.includes(term)?2:x.to.startsWith(term)?3:x.to.includes(term)?4:5;
- const results=searchTable.filter(x=>(!category||x.r.category===category)&&(mode==='All'||guides[x.r.id].hosting===mode)&&words.every(w=>x.str.includes(w)));
+ const results=searchTable.filter(x=>(!category||x.r.category===category)&&(mode==='All'||(mode==='Verified'&&verifiedFor(x.r)>0)||(mode==='Needs testing'&&verifiedFor(x.r)<x.r.tasks.length))&&words.every(w=>x.str.includes(w)));
  if(sort==='az')results.sort((a,b)=>a.r.from.localeCompare(b.r.from));
  else if(term)results.sort((a,b)=>score(a)-score(b));
  const exact=results.filter(x=>x.paid===term);
@@ -70,10 +58,10 @@ function resultsFor(q='',category='',mode='All',sort='featured'){
  return (exact.length?exact:results).map(x=>x.r);
 }
 function explore(){
- main.innerHTML=`<section class="hero"><div class="wrap"><h1>Can I switch to<br><em>open source?</em></h1><p>Explore open alternatives for ${routes.length} paid apps. See what might break and how much you could save each year.</p>
+ main.innerHTML=`<section class="hero"><div class="wrap"><h1>Can I switch to<br><em>open source?</em></h1><p>Find a free desktop tool for your everyday work. Test the switch on a copy and see what you could save each year.</p>
  <label class="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15L21 21"/></svg><input aria-label="Search apps or tasks" type="search" id="q" placeholder="Try Granola, Wispr Flow or Excel" autocomplete="off"><kbd>/</kbd></label>
  <div class="scanner"><a class="solid" href="#apps"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M2 7V2h5m6 0h5v5M2 13v5h5m11-5v5h-5M5 10h10"/></svg>Scan my apps</a><a href="#savings" class="light" id="jumpEstimate">Calculate savings</a><a class="link" href="#scan">Check a file</a></div></div></section>
- <section class="wrap content"><div class="row"><h2 id="browse" aria-live="polite"></h2><div class="filters" aria-label="Explore apps">${['All','Local desktop','Self-hosted'].map(c=>'<button data-cat="'+c+'">'+c+'</button>').join('')}<select class="choice" id="topic" aria-label="Filter by category">${byTopic()}</select><select id="sort" class="choice" aria-label="Sort apps"><option value="featured">Best match</option><option value="az">A to Z</option></select></div></div><a class="link" id="selectedLink" href="#savings" hidden></a><div id="results"></div><div class="center">Missing a tool? <button class="link" data-feedback>Suggest a workflow</button></div></section>`;
+ <section class="wrap content"><div class="row"><h2 id="browse" aria-live="polite"></h2><div class="filters" aria-label="Explore apps">${['All','Verified','Needs testing'].map(c=>'<button data-cat="'+c+'">'+c+'</button>').join('')}<select class="choice" id="topic" aria-label="Filter by category">${byTopic()}</select><select id="sort" class="choice" aria-label="Sort apps"><option value="featured">Best match</option><option value="az">A to Z</option></select></div></div><a class="link" id="selectedLink" href="#savings" hidden></a><div id="results"></div><div class="center">Missing a tool? <button class="link" data-feedback>Suggest a workflow</button></div></section>`;
  $('q').value=query;$('topic').value=topic;$('sort').value=order;
  $('q').oninput=e=>{query=e.target.value;shown=24;draw()};
  $('topic').onchange=e=>{topic=e.target.value;shown=24;draw()};
@@ -83,8 +71,8 @@ function explore(){
 function draw(){
  const list=resultsFor(query,topic,filter,order);
  main.querySelectorAll('[data-cat]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.cat===filter)));
- $('browse').textContent=query.trim()||topic||filter!=='All'?list.length+' match'+(list.length===1?'':'es'):'Explore '+routes.length+' apps';
- $('results').innerHTML=list.length?`<div class="grid">${list.slice(0,shown).map(r=>`<div class="tilewrap"><a class="tile" href="#compare/${r.id}"><div class="cardhead">${pair(r)}<span class="cat">${guides[r.id].hosting}</span></div><h3>${safe(r.from)} <span>to</span> ${safe(r.to)}</h3><p>${safe(notes[r.id])}</p><div class="labels">${r.scope?'<span class="check">△ Check first</span><span class="type">'+safe(r.category)+'</span>':legend(r.tasks)}</div></a><div class="cardFoot"><a href="#compare/${r.id}" aria-label="Open ${safe(r.from)} guide">View guide →</a><button type="button" data-pick="${r.id}" aria-label="Include ${safe(r.from)} in savings" aria-pressed="${picked.has(r.id)}">${picked.has(r.id)?'✓ In savings':'+ Savings'}</button></div></div>`).join('')}</div>${list.length>shown?'<div class="center"><button id="more" class="light">Show '+Math.min(24,list.length-shown)+' more</button><p class="small space">'+shown+' of '+list.length+' apps</p></div>':''}`:'<div class="empty"><h3>No matching checks yet</h3><p>Clear filters, or tell us which app or task is missing.</p><div class="tools" style="justify-content:center"><button class="light" id="clear">Clear filters</button><button class="solid" data-feedback>Request an app</button></div></div>';
+ $('browse').textContent=query.trim()||topic||filter!=='All'?list.length+' match'+(list.length===1?'':'es'):routes.length+' practical switches';
+ $('results').innerHTML=list.length?`<div class="grid">${list.slice(0,shown).map(r=>`<div class="tilewrap"><a class="tile" href="#compare/${r.id}"><div class="cardhead">${pair(r)}<span class="cat">${safe(r.category)}</span></div><h3>${safe(r.from)} <span>to</span> ${safe(r.to)}</h3><p>${safe(notes[r.id])}</p><div class="labels" data-summary="${r.id}">${proofTile(r)}</div></a><div class="cardFoot"><a href="#compare/${r.id}" aria-label="Open ${safe(r.from)} guide">Compare</a>${installLink(r)}<button type="button" data-pick="${r.id}" aria-label="Include ${safe(r.from)} in savings" aria-pressed="${picked.has(r.id)}">${picked.has(r.id)?'✓ In savings':'+ Savings'}</button></div></div>`).join('')}</div>${list.length>shown?'<div class="center"><button id="more" class="light">Show '+Math.min(24,list.length-shown)+' more</button><p class="small space">'+shown+' of '+list.length+' apps</p></div>':''}`:`<div class="empty"><h3>${filter==='Verified'?'No verified matches yet':'No practical match yet'}</h3><p>${filter==='Verified'?'Verification takes two independent reports for the same task and setup.':'We only list clear desktop swaps. A similar feature alone doesn’t qualify.'}</p><a class="link" href="#community">Help test a switch →</a><div class="tools" style="justify-content:center"><button class="light" id="clear">Clear filters</button><button class="solid" data-feedback>Request an app</button></div></div>`;
  if($('more'))$('more').onclick=()=>{const idx=shown;shown+=24;draw();main.querySelectorAll('.tile')[idx]?.focus({preventScroll:true})};
 }
 
@@ -92,14 +80,14 @@ const topbar='<div class="row"><a class="back" href="#home">Explore all apps</a>
 function card(t,opened=false,showApp=false,shared=false){
  const {r,id,status,name,note,steps,source}=t,added=plan.has(id);
  return `<article class="task" id="case-${id}"><div class="row"><span class="tag ${status}">${glyph[status]} &nbsp;${names[status]}</span>${shared?'<a class="link" href="#compare/'+r.id+'">Open guide</a>':`<button class="smallbtn ${added?'chosen':''}" data-save="${id}" aria-pressed="${added}">${added?'Remove from plan':'+ Add to plan'}</button>`}</div>
- <h3>${showApp?safe(r.from)+' → '+safe(r.to)+' · ':''}${safe(name)}</h3><p>${safe(note)}</p>
- <details ${opened?'open':''}><summary>How to test</summary><ol>${steps.map(s=>'<li>'+safe(s)+'</li>').join('')}</ol><div class="actions"><a target="_blank" rel="noopener noreferrer" href="${safe(source)}">Read source</a><button class="link" data-share="#compare/${r.id}/${id}">Copy check link</button><button class="link" data-report="${id}">Report result</button>${outbound(issue(t),"Discuss publicly","link")}</div></details>
- ${showApp&&!shared?'<a class="link" href="#compare/'+r.id+'">Open switch guide →</a>':''}
+ <h3>${showApp?safe(r.from)+' → '+safe(r.to)+' · ':''}${safe(name)}</h3><p>${safe(note)}</p><div class="proof" data-proof="${id}">${proofDetails(t)}</div>
+ <details ${opened?'open':''}><summary>How to test</summary><ol>${steps.map(s=>'<li>'+safe(s)+'</li>').join('')}</ol><div class="actions"><a target="_blank" rel="noopener noreferrer" href="${safe(source)}">Read source</a><button class="link" data-share="#compare/${r.id}/${id}">Copy check link</button><button class="link" data-report="${id}">Report privately</button>${outbound(repo+'/issues?q='+encodeURIComponent('is:issue in:title "[Test '+id+']"'),'Public reports','link')}</div></details>
+ ${showApp&&!shared?'<a class="link" href="#compare/'+r.id+'">Open switch guide →</a> <a class="link planInstall" href="#install/'+r.id+'">Install guide</a>':''}
  ${showApp&&added&&!shared?'<label class="checklist"><input type="checkbox" data-done="'+id+'" '+(done.has(id)?'checked':'')+'>Test completed</label>':''}</article>`;
 }
 function compare(r,id){
- main.innerHTML=`<div class="subpage">${appMatches?.ids.includes(r.id)?'<a class="back" href="#apps">← Back to app matches</a>':topbar}<div class="intro"><div class="pair">${pair(r)}</div><h1>${safe(r.from)} to ${safe(r.to)}</h1><p class="muted">${safe(notes[r.id])} Use a test copy before moving your work.</p><div class="tools"><button class="solid" data-add="${r.id}">${r.scope?'Add check to plan':'Add all '+r.tasks.length+' to plan'}</button>${r.scope?'':outbound(r.url,'Visit '+r.to,'light')}<a href="#savings/${r.id}" class="light">Estimate savings</a><button class="link" data-share="#compare/${r.id}">Copy guide link</button></div></div>
- ${why(r)}<div class="row"><h2>Workflow checks</h2><a href="#about" class="small">How we label results</a></div><p class="small space">${r.scope?'Proposed test · Use the project links above · Awaiting field tests':'Based on project documentation · Reviewed Dec 30, 2026 · Awaiting field tests'}</p>
+ main.innerHTML=`<div class="subpage">${appMatches?.ids.includes(r.id)?'<a class="back" href="#apps">← Back to app matches</a>':topbar}<div class="intro"><div class="pair">${pair(r)}</div><h1>${safe(r.from)} to ${safe(r.to)}</h1><p class="muted">${safe(notes[r.id])} Use a test copy before moving your work.</p><div class="tools"><button class="solid" data-add="${r.id}">${r.scope?'Add check to plan':'Add all '+r.tasks.length+' to plan'}</button>${installLink(r,'Install guide','light')}<a href="#savings/${r.id}" class="light">Estimate savings</a><button class="link" data-share="#compare/${r.id}">Copy guide link</button></div></div>
+ ${why(r)}<div class="row"><h2>Workflow checks</h2><a href="#about" class="small">How we label results</a></div><p class="small space">Scope is limited to each task below. <a href="#community">How community verification works</a></p>
  ${r.tasks.map((x,i)=>card(tasks.get(r.id+'-'+i),id?id===r.id+'-'+i:i===0)).join('')}
  <button class="link" data-note="${r.id}">Suggest another ${safe(r.from)} test</button></div>`;
 }
@@ -197,11 +185,12 @@ function scanView(){
  if(location.hash==='#scan/example')sample('two-totals.xlsx');
 }
 function about(){
- main.innerHTML=`<div class="subpage about">${topbar}<div class="intro"><h1>How FossTrail works</h1><p>Started and maintained by <strong>Hexxed LLC</strong>.</p><p>Everyone should be able to try open tools, whatever their budget or credentials. We collect small tests so you can decide if a specific task will survive a switch.</p></div><h2>Read the evidence</h2><p><a href="#demo">Try a two-formula example</a> to see how an everyday spreadsheet can give different totals.</p><p>Of our ${tasks.size} checks, ${tasks.size-47} are proposed trials. Each names one task to attempt with an open project. A link to the project does not establish compatibility or a successful migration. Our first 47 checks summarize project documentation reviewed on December 30, 2026. Open “How to test” for the source. These are suggested tests awaiting hands-on reports.</p>
+ main.innerHTML=`<div class="subpage about">${topbar}<div class="intro"><h1>How FossTrail works</h1><p>Started and maintained by <strong>Hexxed LLC</strong>.</p><p>Everyone should be able to try open tools, whatever their budget or credentials. We collect small tests so you can decide if a specific task will survive a switch.</p></div><h2>Read the evidence</h2><p><a href="#demo">Try a two-formula example</a> to see how an everyday spreadsheet can give different totals.</p><p>The shortlist covers ${routes.length} paid apps and ${tasks.size} specific tasks. We require a free local edition, a direct installation path and a realistic use case. We leave out services where the core subscription depends on a hosted model or managed infrastructure. Open “How to test” for the source.</p>
  <p><strong class="ready">Documented</strong> means the developer describes a way to do the task. Your setup may differ.</p><p><strong class="check">Check first</strong> means the result may change by file, setting or version.</p><p><strong class="gap">Known gap</strong> means the particular transfer method has a documented limitation. Other approaches may work.</p>
+ <h2>When do we call a task verified?</h2><p>Two independent contributors must each document success with the same task, replacement version and operating system. Maintainers review each public GitHub issue before adding it to the evidence file. Reports age out after 180 days. Conflicting outcomes suspend the badge. A verified task does not establish that the entire app can be replaced.</p><a class="link" href="#community">See the checks and contribute →</a>
  <h2>Help improve a check</h2><p>Anyone can report an outcome. Send the steps, software versions and what you observed. We review the evidence and aim to reproduce conflicting results before changing a label. Never send original files or private information.</p><button class="solid" data-feedback>Give feedback</button>
  <h2>How the app scanner works</h2><p>Choose a folder, drop app shortcuts or paste names. The scanner compares item names on this device. It checks the chosen folder and a single level inside selected vendor folders, with a limit of 1,600 entries. It never opens the apps, reads file contents or sends your inventory to a server.</p><p>Recognized matches stay in memory until you clear them, use them, start another scan or refresh. Only apps you explicitly add enter the calculator. Web apps, renamed apps and unusual installations can be missed. A match cannot tell whether you pay for the software.</p><a class="link" href="#apps">Scan my apps →</a>
- <h2>Privacy and reuse</h2><p>Office files are inspected in browser memory. Your plan and progress use browser storage. Savings reset on refresh unless you choose “Remember on this device”. That option stores selected apps, custom bill names and prices in this browser. Anyone with access to this browser profile may see them. Uncheck it or reset the calculator to erase that copy. Shared plan links contain only check IDs. They reveal the apps you chose and exclude your prices, files and completion status. We use no ad trackers or analytics cookies.</p><p>Netlify hosts this site, processes web requests and stores feedback for review. The form sends the information you enter plus the selected check and beta version. Reports stay private. We may summarize technical findings without personal details. Use the feedback form to request a correction or removal.</p>
+ <h2>Privacy and reuse</h2><p>Office files are inspected in browser memory. Your plan and progress use browser storage. Savings reset on refresh unless you choose “Remember on this device”. That option stores selected apps, custom bill names and prices in this browser. Anyone with access to this browser profile may see them. Uncheck it or reset the calculator to erase that copy. Shared plan links contain only check IDs. They reveal the apps you chose and exclude your prices, files and completion status. We use no ad trackers or analytics cookies.</p><p>Netlify hosts this site, processes web requests and stores feedback for review. The form sends the information you enter plus the selected check and beta version. Reports sent via this form stay private. Public test drafts are sent to GitHub only when you open the draft link. A public evidence file is loaded through Netlify without including your chosen apps or prices. We may summarize technical findings without personal details. Use the feedback form to request a correction or removal.</p>
  <p>FossTrail’s original code and test catalog are available under the <a href="LICENSE.txt">MIT license</a>. App names and marks belong to their owners. FossTrail is independent of the projects it covers. Third-party documentation is linked under its own terms.</p>
  <div class="tools"><a href="fosstrail-source.zip" download class="light">Download source</a><a class="light" href="checks.json" download>Download tests</a></div></div>`;
 }
@@ -209,12 +198,14 @@ function render(){
  const [page,arg,id,...rest]=location.hash.slice(1).split('/'),r=routes.find(x=>x.id===arg);
  const {shared,skipped}=page==='plan'?planRoute(arg):{};
  const invalid=rest.length>0||(
+  page==='install'?!!id||!!(arg&&!r):
+  page==='report'?!!id||!tasks.has(arg):
   page==='compare'?!r||(id&&tasks.get(id)?.r!==r):
   page==='plan'?!!id||(shared&&!shared.length):
   page==='savings'?!!id||(arg&&!r):
   page==='scan'?!!id||(arg&&arg!=='example'):
   !!arg||!!id||!['','home','community','about','demo','apps'].includes(page));
- for(const [el,active] of [['explore',!page||page==='home'||page==='compare'],['plan',page==='plan'],['finder',page==='apps'],['budgetlink',page==='savings'],['community',page==='community']]){
+ for(const [el,active] of [['explore',!page||page==='home'||page==='compare'],['plan',page==='plan'],['finder',page==='apps'],['budgetlink',page==='savings'],['community',page==='community'||page==='report']]){
   $(el).classList.toggle('active',active&&!invalid);
   if(active&&!invalid)$(el).setAttribute('aria-current','page');else $(el).removeAttribute('aria-current');
  }
@@ -223,8 +214,10 @@ function render(){
  let title='Can I switch to open source?';
  if(invalid){
   title='Link unavailable';
-  main.innerHTML=`<div class="subpage"><div class="intro"><h1>This link is unavailable</h1><p class="muted">The check may have changed, or the address may be incomplete. Your existing plan is safe.</p><div class="tools"><a class="solid" href="#home">Find an app</a><a class="light" href="#plan">Open my plan</a><button class="link" data-feedback>Report a broken link</button></div></div></div>`;
- }else if(page==='apps'){discover();title='Scan my apps'}
+  main.innerHTML=`<div class="subpage"><div class="intro"><h1>This link is unavailable</h1><p class="muted">This comparison may have left our shortlist. We only recommend switches with a free desktop setup and a specific task to test.</p><div class="tools"><a class="solid" href="#home">Find an app</a><a class="light" href="#plan">Open my plan</a><button class="link" data-feedback>Report a broken link</button></div></div></div>`;
+ }else if(page==='install'){installPage(r);title=r?'Install '+r.to:'Install guides'}
+ else if(page==='report'){reportPage(tasks.get(arg));title='Share a test'}
+ else if(page==='apps'){discover();title='Scan my apps'}
  else if(page==='community'){community();title='Community'}
  else if(page==='savings'){planner(arg);title='Savings calculator'}
  else if(page==='demo'){demo();title='Try the formula demo'}
@@ -273,6 +266,8 @@ document.addEventListener('click',e=>{
  if(d.pick){quickPick(b);return}
  if(b.closest('.tilewrap')&&b.getAttribute('href')?.startsWith('#compare/')&&!e.metaKey&&!e.ctrlKey)returnTile=b.getAttribute('href').split('/')[1];
  if(b.getAttribute('href')==='#home'){returnTile='';query='';filter='All';topic='';order='featured';shown=24;if(location.hash==='#home')render()}
+ if('testMode'in d){testMode=d.testMode;drawTests();return}
+ if('resetTests'in d){testMode='All';testQuery='';$('searchTests').value='';drawTests();return}
  if('cat'in d){filter=d.cat;shown=24;draw()}
  if(b.id==='clear'){query='';filter='All';topic='';shown=24;$('topic').value=$('q').value='';draw()}
  if('feedback'in d||d.report||d.note)feedback(d.report,d.note);
@@ -297,16 +292,17 @@ function issue(t){
 }
 function why(r){
  const g=guides[r.id];
- return `<section class="why"><div class="whybody"><div class="trailmeta">${safe(g.hosting)} · ${safe(g.license)}</div><h2>Why switch?</h2><p>${safe(g.gain)}</p><p class="small">${safe(g.cost)}</p>${g.platforms?'<p class="small">'+safe(g.platforms)+'</p>':''}<div class="actions">${outbound(g.install,(r.scope?'Project guide · ':'Get ')+r.to,'solid')}${outbound(g.repo,'View source','light')}</div></div>
+ return `<section class="why"><div class="whybody"><div class="trailmeta">${safe(g.hosting)} · ${safe(g.license)}</div><h2>Why switch?</h2><p>${safe(g.gain)}</p><p class="small">${safe(g.cost)}</p>${g.platforms?'<p class="small">'+safe(g.platforms)+'</p>':''}<div class="actions">${outbound(g.install,'Project download ↗','light')}${outbound(g.repo,'View source','light')}</div></div>
  <div class="whybody"><h3>Try it side by side</h3><ol>${g.start.map(x=>'<li>'+safe(x)+'</li>').join('')}</ol><p class="warning">${safe(g.keep)}</p></div></section>`;
 }
 function community(){
  const gaps=[...tasks.values()].filter(t=>t.status==='gap');
- main.innerHTML=`<div class="subpage"><a class="back" href="#home">Explore apps</a><section class="intro"><h1>Help open more software.</h1><p class="muted">Our goal is a community-maintained map of what people can do with open tools. Anyone can document a missing capability, test a replacement, or help build one. No credentials required to send private feedback. Public proposals use GitHub.</p><div class="tools">${outbound(issue(),'Propose a switch','solid')}${outbound(repo+'/issues','Browse requests','light')}<button class="link" data-feedback>Suggest privately</button>${outbound(repo+'/blob/main/CONTRIBUTING.md','Review rules','light')}</div></section>
- <section class="guide"><h3>Help test Meetily’s free edition</h3><p class="space">Does it label different speakers on your machine? Try a short fictional call with consent. Share your version and outcome without uploading audio.</p><div class="tools">${outbound(repo+'/issues/1','Join the first test','solid')}<a class="light" href="#compare/granola/granola-2">View instructions</a></div></section><section class="guide space"><h3>Support a request</h3><p class="space">Browse open issues on GitHub. Add a thumbs-up to an existing request, or share a test result in the discussion. Anyone can propose a new switch. Never post customer data or private files.</p><div class="tools">${outbound(repo+'/issues?q=is%3Aissue%20is%3Aopen%20sort%3Areactions-%2B1-desc','See most supported requests','light')}</div></section><section class="guide space"><h3>How a gap gets closed</h3><p class="space">Describe the task and link its source. A second person repeats the test. If it fails, connect the report to the project that can fix it. When a release resolves it, retest and publish the result.</p><p class="small space">FossTrail was started and is maintained by Hexxed LLC. Proposals and code reviews are public. Contributors can request reviewer roles. Our goal is shared governance as participation grows.</p></section>
+ main.innerHTML=`<div class="subpage"><a class="back" href="#home">Explore apps</a><section class="intro"><h1>Test a switch together.</h1><p class="muted">Try a real task on your computer. Share a result or repeat someone else’s test. Public reports use GitHub. Private feedback needs no account.</p><div class="tools">${outbound(issue(),'Propose a switch','solid')}${outbound(repo+'/issues','Browse requests','light')}<button class="link" data-feedback>Suggest privately</button>${outbound(repo+'/blob/main/CONTRIBUTING.md','Review rules','light')}</div></section>
+ ${testBoard()}<section class="guide space"><h3>Help test Meetily’s free edition</h3><p class="space">Does it label different speakers on your machine? Try a short fictional call with consent. Share your version and outcome without uploading audio.</p><div class="tools">${outbound(repo+'/issues/1','Join the first test','solid')}<a class="light" href="#compare/granola/granola-2">View instructions</a></div></section><section class="guide space"><h3>Support a request</h3><p class="space">Browse open issues on GitHub. Add a thumbs-up to an existing request, or share a test result in the discussion. Anyone can propose a new switch. Never post customer data or private files.</p><div class="tools">${outbound(repo+'/issues?q=is%3Aissue%20is%3Aopen%20sort%3Areactions-%2B1-desc','See most supported requests','light')}</div></section><section class="guide space"><h3>How a gap gets closed</h3><p class="space">Describe the task and link its source. A second person repeats the test. If it fails, connect the report to the project that can fix it. When a release resolves it, retest and publish the result.</p><p class="small space">FossTrail was started and is maintained by Hexxed LLC. Proposals and code reviews are public. Contributors can request reviewer roles. Our goal is shared governance as participation grows.</p></section>
  <div class="intro"><h2>Known gaps worth testing</h2><p class="muted">These are limits of a specific feature or transfer method. Workarounds welcome.</p></div>
  ${gaps.map(t=>`<article class="task"><span class="tag gap">${t.r.from} to ${t.r.to}</span><h3>${safe(t.name)}</h3><p>${safe(t.note)}</p><div class="actions"><a class="link" href="#compare/${t.r.id}/${t.id}">Try this test</a>${outbound(issue(t),'Discuss publicly','link')}<button data-report="${t.id}" class="link">Report privately</button></div></article>`).join('')}
  <div class="guide"><h3>Keep the research open</h3><p class="space">We support independent open implementations, open formats and voluntary releases by software owners. Publish original examples that anyone can run. The catalog and code are MIT-licensed. Private reports stay out of the public dataset.</p><div class="tools">${outbound(repo,'Explore the code','light')}<a class="light" href="checks.json" download>Get the data</a></div></div></div>`;
+ $('searchTests').oninput=e=>{testQuery=e.target.value;drawTests()};drawTests();
 }
 function demo(){
  main.innerHTML=`<div class="subpage"><div class="row"><a class="back" href="#home">Explore apps</a><a class="link" href="#scan">Check your own file</a></div>
@@ -326,7 +322,7 @@ function discover(){
  const canPick=typeof window.showDirectoryPicker==='function';
  main.innerHTML=`<div class="subpage discovery">
  <div class="row"><a class="back" href="#home">Explore all apps</a><a class="link" href="#savings">Savings calculator</a></div>
- <div class="intro"><h1>Scan my apps</h1><p class="muted">Find open alternatives to apps on your computer. Pick an app folder or drop shortcuts below. You choose what goes into your estimate.</p></div>
+ <div class="intro"><h1>Scan my apps</h1><p class="muted">Look for ${routes.length} supported apps on your computer. Pick an app folder or drop shortcuts below. You choose what goes into your estimate.</p></div>
  <div class="findGrid">
  <section id="dropApps" class="findBox">
  <svg width="52" height="52" viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15V6h9m24 0h9v9M5 37v9h9m33-9v9h-9M13 18h11l3 4h12v14H13z"/><path d="M13 22h14"/></svg>
@@ -340,7 +336,7 @@ function discover(){
  <div class="filters" aria-label="Instructions by device">${['Mac','Windows','Linux'].map(s=>`<button data-os="${s}">${s}</button>`).join('')}</div>
  <div id="helpText"></div></section></div>
  <div class="pasteapps" id="nameBox" hidden><label for="nameText">Paste app names, one per line or separated by commas. No account or billing details.</label>
- <textarea id="nameText" maxlength="24000" rows="4" placeholder="Microsoft Word.app, Slack, zoom.us.app"></textarea><button id="checkNames" class="solid">Find matches</button></div>
+ <textarea id="nameText" maxlength="24000" rows="4" placeholder="Microsoft Word.app, Evernote, Postman.app"></textarea><button id="checkNames" class="solid">Find matches</button></div>
  <p class="small trust"><b>Local only.</b> The folder picker requests read access. FossTrail checks names in the chosen folder and one level inside recognized vendor folders. It skips app contents and never uploads the list. Installations don’t prove a paid subscription.</p>
  <section id="foundApps" aria-label="App matches"><div id="scanStatus" role="status"></div><button id="stopScan" class="light" hidden>Stop scan</button><div id="scanOutput"></div></section>
  <p class="small center">Missing a match? <button class="link" data-feedback>Request an app</button> or <a href="#savings">add a custom bill</a>.</p>
@@ -371,7 +367,7 @@ function discover(){
    $('again').onclick=showPaste;
   }else{
    output.innerHTML=`<div class="row"><h2>Which do you pay for?</h2><button class="link" id="forgetApps">Clear results</button></div>
-   <p class="small space">${demo?'These are sample apps. No folders were accessed. ':''}Confirm the apps you recognize. Check the guide before cancelling. A new scan replaces these matches.</p>
+   <p class="small space">${demo?'These are sample apps. No folders were accessed. ':''}Confirm the apps you recognize. Verify the exact task before cancelling. A new scan replaces these matches.</p>
    <div id="matchList">${ids.map(k=>{
     const r=routes.find(item=>item.id===k);
     return `<article class="matchRow"><label><input type="checkbox" data-found="${k}" aria-label="Include ${safe(r.from)}" ${confirmedApps.has(k)?'checked':''}>${icon(k)}<span><strong>${safe(r.from)}</strong><span class="small">Try ${safe(r.to)} · ${safe(guides[k].hosting)}</span></span></label><a href="#compare/${k}" class="link" aria-label="Review ${safe(r.from)} guide">Guide →</a></article>`
@@ -416,7 +412,7 @@ function discover(){
   for(const f of e.target.files)c.add(f.name);
   e.target.value='';runCheck(()=>c.result());
  };
- $('tryApps').onclick=()=>runCheck(()=>namesFromText('Granola.app, Wispr Flow.app, Microsoft Excel.lnk, Slack.desktop, zoom.us.app'),true);
+ $('tryApps').onclick=()=>runCheck(()=>namesFromText('Granola.app, Wispr Flow.app, Microsoft Excel.lnk, Evernote.desktop, Postman.app'),true);
  $('useNames').onclick=showPaste;
  $('checkNames').onclick=()=>runCheck(()=>namesFromText($('nameText').value));
  box.ondragover=e=>{e.preventDefault();box.classList.add('hover')};
@@ -523,7 +519,7 @@ function planner(arg){
  <div class="picktools"><input type="search" id="findbill" aria-label="Search subscriptions" placeholder="Search ${routes.length} apps" autocomplete="off"><select class="choice" id="billcategory" aria-label="Subscription category">${byTopic()}</select></div>
  <details class="pasteapps"><summary>Paste a list of apps</summary>
  <label for="stack">Separate app names with commas or line breaks. Keep billing details private.</label>
- <textarea id="stack" rows="3" maxlength="12000" placeholder="Granola, Wispr Flow, ChatGPT, Slack"></textarea>
+ <textarea id="stack" rows="3" maxlength="12000" placeholder="Granola, Wispr Flow, Excel, Postman"></textarea>
  <button id="addstack" class="light">Add matching apps</button>
  <p class="small" id="stackresult" role="status"></p></details>
  <div class="row selectionbar"><p id="countb" class="small" aria-live="polite"></p><button class="link" id="showpicked">Selected only</button></div>
@@ -534,7 +530,7 @@ function planner(arg){
  <div class="customrow"><input id="customname" aria-label="Custom app name" placeholder="App name" maxlength="75" autocomplete="off"><button class="light" id="addcustom">Add bill</button></div>
  <p id="customerror" class="small" role="status"></p></details>
  <label class="checklist" id="adobelabel"><input type="checkbox" id="bundle" ${bundled?'checked':''}>I pay for one Creative Cloud Pro bundle</label>
- <p class="small" id="bundleinfo">Word, Excel and PowerPoint count as one Microsoft 365 bill. Count any other shared bill once and enter $0 for its other apps. Only count a plan you can cancel in full.</p>
+ <p class="small" id="bundleinfo">Word, Excel and PowerPoint count as one Microsoft 365 bill. Count any other shared bill once and enter $0 for its other apps. Only count a plan you can cancel in full. If you still need another app or service in a bundle, set its bill to $0.</p>
  </div>
  <div id="inputs"></div><div id="shortlist"></div></section>
  <aside class="summary" aria-label="Savings summary" id="estimate" tabindex="-1">
@@ -610,7 +606,7 @@ function planner(arg){
   $('adobelabel').hidden=!sel.some(r=>adobeApps.includes(r.id));
   $('bundleinfo').hidden=!ids.length;
   $('inputs').innerHTML=ids.length?`<h2>Check your prices</h2><p class="small">Fill in blank prices and check each US example against your total bill. Prices reviewed Dec 30, 2026. Changing the period converts the amount without applying a discount.</p>`+ids.map(budgetEntry).join(''):'';
-  $('shortlist').innerHTML=sel.length?'<h2>Your alternatives</h2>'+sel.map(r=>`<article class="task"><div class="trailmeta">${safe(guides[r.id].hosting)}</div><h3>${safe(r.from)} to ${safe(r.to)}</h3><p>${safe(guides[r.id].gain)}</p><p class="warning">${safe(guides[r.id].keep)}</p><div class="tools"><a class="light" href="#compare/${r.id}">Switch guide</a>${outbound(guides[r.id].install,(r.scope?'Project guide · ':'Get ')+r.to,'link')}</div></article>`).join(''):'';
+  $('shortlist').innerHTML=sel.length?'<h2>Your alternatives</h2>'+sel.map(r=>`<article class="task"><div class="trailmeta">${safe(guides[r.id].hosting)}</div><h3>${safe(r.from)} to ${safe(r.to)}</h3><p>${safe(guides[r.id].gain)}</p><p class="warning">${safe(guides[r.id].keep)}</p><div class="tools"><a class="light" href="#compare/${r.id}">Switch guide</a>${installLink(r)}</div></article>`).join(''):'';
   $('take').onclick=()=>{sel.forEach(r=>r.tasks.forEach((_,i)=>plan.add(r.id+'-'+i)));sync();location.hash='plan'};totals(changed);
  }
  function resetSearch(){
@@ -688,4 +684,4 @@ function planner(arg){
  }
 }
 
-window.addEventListener('hashchange',render);sync();render();
+window.addEventListener('hashchange',render);sync();render();readReviews();

@@ -1,9 +1,9 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm');
 const catalog=JSON.parse(fs.readFileSync('checks.json'));
-assert.ok(catalog.length>=400);
+assert.equal(catalog.length,18);
 assert.equal(new Set(catalog.map(r=>r.from.toLowerCase())).size,catalog.length);
 assert.equal(new Set(catalog.map(r=>r.id)).size,catalog.length);
-assert.equal(catalog.filter(r=>!r.scope).flatMap(r=>r.tasks).length,47);
+assert.equal(catalog.filter(r=>!r.scope).flatMap(r=>r.tasks).length,21);
 for(const r of catalog){
  assert.match(r.id,/^[a-z0-9-]+$/);
  if(r.scope){assert.equal(r.tasks[0].status,'check');assert.equal(new URL(r.vendor).protocol,'https:');assert.ok(r.example.length>10)}
@@ -20,21 +20,16 @@ assert.equal(costs([]).first,0);
 assert.equal(costs(['wispr','granola']).annual,348);
 assert.equal(costs(['wispr','granola'],false,5,100).first,188);
 assert.equal(costs(['excel','word','powerpoint']).annual,99.99);
-assert.equal(costs(['photoshop','illustrator','acrobat'],true).annual,839.88);
-assert.equal(costs(['photoshop','illustrator','acrobat']).annual,791.64);
-assert.equal(costs(['granola'],false,20,30).first,-102);
 const all=catalog.map(x=>x.id);
-assert.equal(costs(all.slice(0,16)).distinct.length,14);
+assert.equal(costs(['photoshop','illustrator'],true).annual,839.88);
+assert.equal(costs(['granola'],false,20,30).first,-102);
 assert.equal(costs(all).distinct.length,all.length-2);
-assert.equal(costs(['chatgpt','claude','wispr','granola']).annual,828);
-assert.equal(costs(['zoom','slack']).annual,308.88);
-assert.equal(costs(['adobe-premiere-pro','after-effects','photoshop'],true).annual,839.88);
-assert.equal(costs(['canva','granola']).missing.length,1);
-assert.equal(costs(['canva','granola']).annual,168);
-assert.equal(annualTotals(['canva','granola'],false,{...bills,canva:['Canva','23.25','month']},5,100).first,287);
+assert.equal(costs(['evernote','granola']).missing.length,1);
+assert.equal(costs(['evernote','granola']).annual,168);
+assert.equal(annualTotals(['evernote','granola'],false,{...bills,evernote:['Evernote','23.25','month']},5,100).first,287);
 for(const k of all){const [n,p,unit,url]=bills[({word:'office',excel:'office',powerpoint:'office'})[k]||k];assert.ok(n&&new URL(url).protocol==='https:');assert.ok(p===''||p>0);assert.ok(['year','month'].includes(unit))}
 console.log(catalog.length,'products',catalog.flatMap(r=>r.tasks).length,'tasks',catalog.length-costs(all).missing.length,'with examples');
-assert.equal(costs(all.slice(0,16),true).distinct.length,12);
+assert.equal(costs(all,true).distinct.length,12);
 console.log('All price examples checked.');
 const guides=vm.runInNewContext(fs.readFileSync('guides.js','utf8')+';guides',{routes:catalog});
 for(let id of all){assert.equal(guides[id].start.length,3);assert.ok(guides[id].repo.startsWith('https://'))}
@@ -48,11 +43,12 @@ for(const r of catalog){
  assert.equal(out[0].id,r.id,r.from);
  assert.equal(api.parseStack(r.from).added[0],r.id,r.from);
 }
-const example=api.parseStack('Granola, Wispr Flow, CHATGPT, Slack, Slack, unknown tool');
-assert.equal(example.added.join(','),'granola,wispr,chatgpt,slack');
+const example=api.parseStack('Granola, Wispr Flow, Postman, Excel, Postman, unknown tool');
+assert.equal(example.added.join(','),'granola,wispr,postman,excel');
 assert.equal(example.missing.join(','),'unknown tool');
-assert.equal(api.resultsFor('Canva').length,1);
-assert.equal(api.resultsFor('','','Local desktop').length+api.resultsFor('','','Self-hosted').length,catalog.length);
+for(const name of ['ChatGPT','GitHub Copilot','Claude','Microsoft Copilot','Slack','Cursor','Gemini','Figma']){
+ assert.equal(api.parseStack(name).added.length,0);assert.equal(api.resultsFor(name).length,0)
+}
 console.log('Every product found by name. Bulk selection and category tests passed.');
 
 // Regression tests for exact conversions, shared bills and custom estimates.
@@ -71,12 +67,12 @@ for(const bad of ['-6','',null,undefined,1.001,'NaN','Infinity','2x',12000001])a
 assert.equal(validMoney('0.00'),true);
 for(const alias of ['Adobe Creative Cloud','Adobe CC','Creative Cloud Pro']){
  const s=api.parseStack(alias);
- assert.equal(s.added.length,8);assert.equal(s.adobe,true);
+ assert.equal(s.added.length,5);assert.equal(s.adobe,true);
  assert.equal(costs(s.added,true).annual,839.88);
- assert.equal(api.resultsFor(alias).length,8);
+ assert.equal(api.resultsFor(alias).length,5);
 }
 assert.equal(costs(api.parseStack('PowerPoint, Microsoft Office, Word, Microsoft 365, Microsoft Excel').added).annual,99.99);
-assert.equal(api.resultsFor('project management').some(r=>r.id==='asana'),true);
+assert.equal(api.resultsFor('screen capture').some(r=>r.id==='bandicam'),true);
 assert.equal(api.resultsFor('Adobe Creative Cloud','Design','Self-hosted').length,0);
 assert.equal(api.resultsFor('microsoft 365').length,3);
 assert.equal(api.resultsFor('meeting notes').some(r=>r.from==='Granola'),true);
@@ -99,8 +95,9 @@ console.log('Bundle, pricing, export and private storage tests passed.');
 
 // Exercise views with a minimal rendering target. Real browser tests cover layout and events.
 const target={innerHTML:'',focus(){},scrollIntoView(){},setAttribute(){},removeAttribute(){},classList:{toggle(){}}};
-const context={window:{addEventListener(){},scrollTo(){}},document:{getElementById(id){return ['main','total','finder','box','feedback','kind','close','plan','community','budgetlink','explore','about','toast','send','cases','progress','meter','filterPlan','pending','clearplan','export','import','workbook','sum','add','f1','f2','out','answer1','answer2','explain'].includes(id)?target:null},addEventListener(){}},location:{hash:'#about'},history:{},localStorage:{getItem(){return null},setItem(){}},navigator:{}};
-const views=vm.runInNewContext(['checks','guides','bills','discovery','app'].map(file=>fs.readFileSync(''+file+'.js','utf8')).join('\n')+';({render,card,tasks,planRoute,parseStack,plan,done,showPlan})',context);
+const context={window:{addEventListener(){},scrollTo(){}},document:{getElementById(id){if(id==='installOptions')return this.opt||(this.opt={});return ['main','total','finder','publicReport','draft','copyPackage','box','feedback','kind','close','plan','community','budgetlink','explore','about','toast','send','cases','progress','meter','filterPlan','pending','clearplan','export','import','workbook','sum','add','f1','f2','out','answer1','answer2','explain'].includes(id)?target:null},querySelectorAll(){return []},addEventListener(){}},location:{hash:'#about'},history:{},localStorage:{getItem(){return null},setItem(){}},navigator:{}};
+const views=vm.runInNewContext(['checks','guides','bills','discovery','review','app'].map(file=>fs.readFileSync(''+file+'.js','utf8')).join('\n')+';({render,card,tasks,planRoute,parseStack,plan,done,showPlan,reviewFeed,commandFor,issueDraft})',context);
+target.querySelectorAll=()=>[];
 assert.equal(views.tasks.size,catalog.flatMap(r=>r.tasks).length);
 for(const r of catalog){
  for(let i=0;i<r.tasks.length;i++){
@@ -132,25 +129,26 @@ console.log('All comparison and check views, stale routes and read-only shared p
  const scan=vm.runInNewContext(src+';({namesInFolder,namesFromText,installedMatch,droppedApps,knownNames})',{routes:catalog});
  assert.doesNotMatch(src,/\b(?:getFile|fetch|sendBeacon|localStorage|XMLHttpRequest|FileReader|requestPermission)\s*\(/);
  for(const r of catalog)assert.equal(scan.installedMatch(r.from+'.app'),r.id);
+ assert.equal(scan.namesFromText('ChatGPT.app, Microsoft Copilot.exe, GitHub Copilot for Xcode.app, Slack.desktop, Zoom.app, Cursor').ids.length,0);
  for(const id of Object.values(scan.knownNames))assert.ok(catalog.some(r=>r.id===id),id);
- const result=scan.namesFromText('Granola.app, Wispr Flow\nzoom.us.app, Zoom Workplace, Slack.desktop, Slack.lnk, PrivateUnknown');
- assert.deepEqual(Array.from(result.ids),['granola','wispr','zoom','slack']);
+ const result=scan.namesFromText('Granola.app, Wispr Flow\nPostman.app, Postman Desktop, Evernote.desktop, Evernote.lnk, PrivateUnknown');
+ assert.deepEqual(Array.from(result.ids),['granola','wispr','postman','evernote']);
  assert.equal(result.duplicates,2);assert.equal(result.unmatched,1);
  assert.ok(!JSON.stringify(result).includes('PrivateUnknown'));
  let forbidden=0;
  const deny=()=>{forbidden++;throw Error('Unexpected read')};
  const file=name=>({kind:'file',name,getFile:deny,text:deny});
  const folder=(name,children)=>({name,kind:'directory',async *values(){if(!children)deny();yield* children}});
- const root=folder('Applications',[folder('Microsoft Word.app'),folder('Adobe Photoshop 2026',[folder('Adobe Photoshop 2026.app'),folder('Microsoft')]),folder('Documents'),file('Slack.lnk'),file('Slack.exe'),file('zoom.us.app'),file('MyApp.AppImage'),file('Slack.doc'),file('.Slack.desktop')]);
+ const root=folder('Applications',[folder('Microsoft Word.app'),folder('Adobe Photoshop 2026',[folder('Adobe Photoshop 2026.app'),folder('Microsoft')]),folder('Documents'),file('Evernote.lnk'),file('Evernote.exe'),file('Postman.app'),file('MyApp.AppImage'),file('Evernote.doc'),file('.Evernote.desktop')]);
  const hit=await scan.namesInFolder(root);
- assert.deepEqual(Array.from(hit.ids),['word','slack','zoom','photoshop']);assert.equal(hit.duplicates,1);assert.equal(hit.unmatched,1);
+ assert.deepEqual(Array.from(hit.ids),['word','evernote','postman','photoshop']);assert.equal(hit.duplicates,1);assert.equal(hit.unmatched,1);
  assert.equal((await scan.namesInFolder(root,()=>false)).count,0);
  assert.equal((await scan.namesInFolder(folder('Granola.app'))).ids[0],'granola');
- assert.equal((await scan.namesInFolder(folder('Apps',Array(1601).fill(file('Slack.desktop'))))).partial,true);
+ assert.equal((await scan.namesInFolder(folder('Apps',Array(1601).fill(file('Evernote.desktop'))))).partial,true);
  await assert.rejects(scan.namesInFolder({name:'blocked',values(){throw Error('denied')}}),/unavailable/);
- const batches=[[file('Granola.app')],[file('Notion.AppImage')],[]];
+ const batches=[[file('Granola.app')],[file('Excel.AppImage')],[]];
  const drop=await scan.droppedApps({items:[{kind:'file',webkitGetAsEntry:()=>({name:'Apps',isDirectory:true,createReader:()=>({readEntries:ok=>ok(batches.shift())})})}]});
- assert.deepEqual(Array.from(drop.ids),['granola','notion']);assert.equal(forbidden,0);
+ assert.deepEqual(Array.from(drop.ids),['granola','excel']);assert.equal(forbidden,0);
  console.log('App detection passed for every catalog label, synthetic folders, batches, cancellation, cap and name-only access.');
  const css=fs.readFileSync('style.css','utf8');
  const tokens=Object.fromEntries(Array.from(css.matchAll(/--([a-z]+):#([0-9A-F]{6})/g),m=>[m[1],m[2].match(/../g).map(x=>parseInt(x,16))]));
@@ -170,3 +168,45 @@ console.log('All comparison and check views, stale routes and read-only shared p
  assert.ok(css.includes('--selected:rgb(224 147 90 / 18%)')&&css.includes('--edge:rgb(224 147 90 / 70%)'));
  console.log('HEXXED palette checks passed. Minimum tested text contrast '+Math.min(...ratios).toFixed(2)+':1.');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+const stamp=Date.UTC(2026,11,30),baseReport={check:'wispr-0',tester:'demo-a',issue:987,os:'macOS',version:'0.10.3',outcome:'Worked',date:'2026-12-21',revision:1};
+const second={...baseReport,issue:988,tester:'demo-b'};
+const runFeed=reports=>views.reviewFeed({schema:1,reports},views.tasks,stamp);
+const state=reports=>runFeed(reports).get('wispr-0')?.state;
+assert.equal(state([baseReport]),'pending');
+assert.equal(state([baseReport,second]),'verified');
+for(const change of [{tester:'DEMO-A'},{version:'0.10.4'},{os:'Windows'}])assert.equal(state([baseReport,{...second,...change}]),'pending');
+assert.equal(state([baseReport,second,{...second,issue:989,tester:'demo-c',outcome:'Blocked'}]),'mixed');
+assert.equal(state([{...baseReport,outcome:'Blocked'},{...second,outcome:'Blocked'}]),'blocked');
+assert.equal(state([{...baseReport,date:'2026-01-02'}]),'expired');
+for(const change of [{issue:987},{check:'chatgpt-0'},{version:'<bad>'},{os:'test'},{revision:2},{date:'2026-02-30'},{date:'2028-01-01'}])assert.throws(()=>state([baseReport,{...second,...change}]));
+views.reviewFeed(JSON.parse(fs.readFileSync('reports.json')),views.tasks);
+for(const t of views.tasks.values()){
+ const draft=views.issueDraft(t,{...baseReport,expected:'words & punctuation',observed:'correct',steps:'typed a note'});
+ const u=new URL(draft.url);
+ assert.equal(u.hostname,'github.com');assert.equal(u.pathname,'/Gitmealez/fosstrail/issues/new');
+ assert.ok(u.searchParams.get('body').includes('#compare/'+t.r.id+'/'+t.id));
+ assert.ok(u.searchParams.get('body').includes('words & punctuation'));
+ context.location.hash='#report/'+t.id;views.render();assert.ok(target.innerHTML.includes('Preview report'));
+}
+let packageCount=0;
+for(const r of catalog){
+ const g=guides[r.id];
+ assert.equal(g.hosting,'Local desktop');assert.ok(g.start.every(step=>step.length>20));
+ for(const os of ['macOS','Windows','Linux']){
+  const c=views.commandFor(g,os);
+  if(c){assert.match(c[1],/^(brew install --cask [\w.-]+|winget install --exact --id [\w.-]+ --source winget|flatpak install flathub [\w.-]+)$/);packageCount++}
+ }
+ context.location.hash='#install/'+r.id;views.render();
+ assert.ok(target.innerHTML.includes('Install '+r.to),r.id);
+ assert.ok(target.innerHTML.includes(g.start[1]),r.id);
+ assert.ok(target.innerHTML.includes('href="#report/'+r.id+'-0"'));
+ assert.ok(context.document.getElementById('installOptions').innerHTML.includes(g.install));
+}
+for(const id of ['chatgpt','microsoft-copilot','github-copilot','claude','cursor','slack','figma','zoom']){
+ for(const path of ['#compare/'+id,'#install/'+id,'#report/'+id+'-0','#savings/'+id]){
+  context.location.hash=path;views.render();assert.ok(target.innerHTML.includes('This link is unavailable'),path);
+ }
+}
+console.log('Review rules, public issue drafts, retired links, install guides and '+packageCount+' package options passed.');
+
