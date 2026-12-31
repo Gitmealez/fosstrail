@@ -4,7 +4,7 @@
 
 Can you switch to open source without losing a task you depend on? Start with a subscription, find a replacement and try it on a copy of your work. The beta includes 400 paid products and 431 workflow checks. The first 47 checks summarize documentation. The other 384 are proposed trials awaiting field reports. Each tests one task. Several products can lead to the same open project. Field results are welcome.
 
-- See how much switching could save annually, after hosting and setup costs. Prices stay in browser memory. We prefill selected US examples and mark missing prices. Enter only recurring costs you can actually avoid. Leave out sunk purchases.
+- Paste a list of app names or select them individually. See how much switching could save annually, after hosting and setup costs. Prices stay in browser memory. We prefill selected US examples and mark missing prices. Enter only recurring costs you can actually avoid. Leave out sunk purchases.
 - Try the [two totals experiment](https://fosstrail.netlify.app/#demo), then open the sample workbook in your own spreadsheet apps.
 - Check common risk markers in Office files in your browser. No document upload, no execution of macros. This is a lightweight compatibility check, with size limits and possible missed markers.
 - Build a test plan, export Markdown and send a link with only the check identifiers.

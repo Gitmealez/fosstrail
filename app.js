@@ -20,6 +20,15 @@ const icon=(id,to=false)=>{
 };
 const pair=r=>icon(r.id)+'<span class="bridge" aria-hidden="true">/</span>'+icon(r.id,true);
 function legend(list){return Object.keys(names).map(k=>{let n=list.filter(x=>x.status===k).length;return n?'<span class="'+k+'"><b aria-hidden="true">'+glyph[k]+'</b> '+n+' '+({ready:'documented',check:'to check',gap:n===1?'gap':'gaps'})[k]+'</span>':''}).join('')}
+function parseStack(raw){
+ const aliases={'wispr':'wisprflow','adobephotoshop':'photoshop','adobeillustrator':'illustrator','adobeacrobat':'acrobatpro','openai':'chatgpt','gemini':'googlegemini','chatgptplus':'chatgpt','claudepro':'claude','wisprflowpro':'wisprflow','granolabusiness':'granola','microsoftword':'word','microsoftexcel':'excel','microsoftpowerpoint':'powerpoint','zoomworkplace':'zoom','googledrive':'googledrive','hubspot':'hubspotsaleshub','salesforce':'salesforcesalescloud','monday':'mondaycom','msproject':'microsoftproject','otter':'otterai','mirostarter':'miro','slackpro':'slack'};
+ const added=new Set(),missing=[];
+ for(const item of raw.split(/[,\n]+/).map(s=>s.trim()).filter(Boolean)){
+  const word=normalize(item),match=searchTable.find(x=>x.paid===(aliases[word]||word));
+  if(match)added.add(match.r.id);else missing.push(item);
+ }
+ return {added:[...added],missing};
+}
 let topic='',order='featured',shown=24;
 const catalogCategories=[...new Set(routes.map(r=>r.category))].sort((a,b)=>a.localeCompare(b));
 const byTopic=(label='All categories')=>'<option value="">'+label+'</option>'+catalogCategories.map(c=>'<option>'+safe(c)+'</option>').join('');
@@ -39,10 +48,11 @@ function resultsFor(q='',category='',mode='All',sort='featured'){
  const results=searchTable.filter(x=>(!category||x.r.category===category)&&(mode==='All'||guides[x.r.id].hosting===mode)&&words.every(w=>x.str.includes(w)));
  if(sort==='az')results.sort((a,b)=>a.r.from.localeCompare(b.r.from));
  else if(term)results.sort((a,b)=>score(a)-score(b));
- return results.map(x=>x.r);
+ const exact=results.filter(x=>x.paid===term);
+ return (exact.length?exact:results).map(x=>x.r);
 }
 function explore(){
- main.innerHTML=`<section class="hero"><div class="wrap"><h1>Can I switch to<br><em>open source?</em></h1><p>Find a free alternative to ${routes.length} paid apps. See what might break and how much you could save each year.</p>
+ main.innerHTML=`<section class="hero"><div class="wrap"><h1>Can I switch to<br><em>open source?</em></h1><p>Explore open alternatives for ${routes.length} paid apps. See what might break and how much you could save each year.</p>
  <label class="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15L21 21"/></svg><input aria-label="Search apps or tasks" type="search" id="q" placeholder="Try Granola, Wispr Flow or Excel" autocomplete="off"><kbd>/</kbd></label>
  <div class="scanner"><a href="#savings" class="solid">Calculate savings</a><a class="link" href="#scan">Check a file</a><a class="link" href="#demo">Try a demo</a></div></div></section>
  <section class="wrap content"><div class="row"><h2 id="browse" aria-live="polite"></h2><div class="filters" aria-label="Explore apps">${['All','Local desktop','Self-hosted'].map(c=>'<button data-cat="'+c+'">'+c+'</button>').join('')}<select class="choice" id="topic" aria-label="Filter by category">${byTopic()}</select><select id="sort" class="choice" aria-label="Sort apps"><option value="featured">Best match</option><option value="az">A to Z</option></select></div></div><div id="results"></div><div class="center">Missing a tool? <button class="link" data-feedback>Suggest a workflow</button></div></section>`;
@@ -69,8 +79,8 @@ function card(t,opened=false,showApp=false){
  ${showApp&&added?'<label class="checklist"><input type="checkbox" data-done="'+id+'" '+(done.has(id)?'checked':'')+'>Test completed</label>':''}</article>`;
 }
 function compare(r,id){
- main.innerHTML=`<div class="subpage">${topbar}<div class="intro"><div class="pair">${pair(r)}</div><h1>${r.from} to ${r.to}</h1><p class="muted">${notes[r.id]} Try these checks on a copy before moving your work.</p><div class="tools"><button class="solid" data-add="${r.id}">${r.scope?'Add check to plan':'Add all '+r.tasks.length+' to plan'}</button><a href="${r.url}" class="light" rel="noopener noreferrer" target="_blank">Visit ${r.to}</a><a href="#savings/${r.id}" class="light">Estimate savings</a></div></div>
- ${why(r)}<div class="row"><h2>Workflow checks</h2><a href="#about" class="small">How we label results</a></div><p class="small space">${r.scope?'Proposed test · See the project and source links below · Awaiting field tests':'Based on project documentation · Reviewed Dec 30, 2026 · Awaiting field tests'}</p>
+ main.innerHTML=`<div class="subpage">${topbar}<div class="intro"><div class="pair">${pair(r)}</div><h1>${r.from} to ${r.to}</h1><p class="muted">${notes[r.id]} Use a test copy before moving your work.</p><div class="tools"><button class="solid" data-add="${r.id}">${r.scope?'Add check to plan':'Add all '+r.tasks.length+' to plan'}</button><a href="${r.url}" class="light" rel="noopener noreferrer" target="_blank">Visit ${r.to}</a><a href="#savings/${r.id}" class="light">Estimate savings</a></div></div>
+ ${why(r)}<div class="row"><h2>Workflow checks</h2><a href="#about" class="small">How we label results</a></div><p class="small space">${r.scope?'Proposed test · Use the project links above · Awaiting field tests':'Based on project documentation · Reviewed Dec 30, 2026 · Awaiting field tests'}</p>
  ${r.tasks.map((x,i)=>card(tasks.get(r.id+'-'+i),id?id===r.id+'-'+i:i===0)).join('')}
  <button class="link" data-note="${r.id}">Suggest another ${r.from} test</button></div>`;
 }
@@ -204,11 +214,11 @@ function planner(arg){
  if(routes.some(r=>r.id===arg))picked.add(arg);
  main.innerHTML=`<div class="subpage wide"><a class="back" href="#home">Explore apps</a><div class="intro"><h1>What could you save?</h1><p class="muted">Choose the bills you could drop. Edit the US examples or enter your own price. Leave out past one-time purchases. Prices stay in this tab.</p></div>
  <div class="calcgrid"><aside class="summary"><div class="trailmeta" id="annualLabel">Potential annual savings</div><strong id="annual" aria-live="polite">$0</strong><div class="row"><span>Current bills per year</span><b id="gross">$0</b></div><div class="row"><span>First year after setup</span><b id="first">$0</b></div>
- <p class="small" id="num"></p><label>New monthly costs ($)<input id="running" type="number" min="0" max="1000000" step="0.01" inputmode="decimal" value="${running}"></label><label>One-time setup cost ($)<input id="setup" type="number" min="0" max="1000000" step="0.01" inputmode="decimal" value="${oneTime}"></label>
+ <p class="small" id="num"></p><button id="missingprice" hidden>Enter missing price ↓</button><label>New monthly costs ($)<input id="running" type="number" min="0" max="1000000" step="0.01" inputmode="decimal" value="${running}"></label><label>One-time setup cost ($)<input id="setup" type="number" min="0" max="1000000" step="0.01" inputmode="decimal" value="${oneTime}"></label>
  <p class="small">Include storage, servers, hardware, paid services and exit fees. Negative totals mean switching costs more.</p>
  <button class="solid" id="take" disabled>Build my plan</button><button class="light" id="csv" disabled>Export savings CSV</button></aside>
  <section class="choices"><div class="row"><h2>Your subscriptions</h2><div class="actions"><button class="link" id="allapps">Select all</button><button class="link" id="clearapps">Reset</button></div></div>
- <div class="picktools"><input type="search" id="findbill" aria-label="Search subscriptions" placeholder="Search ${routes.length} apps" autocomplete="off"><select class="choice" id="billcategory" aria-label="Subscription category">${byTopic()}</select></div><div class="row selectionbar"><p id="countb" class="small"></p><button class="link" id="showpicked">Selected only</button></div>
+ <div class="picktools"><input type="search" id="findbill" aria-label="Search subscriptions" placeholder="Search ${routes.length} apps" autocomplete="off"><select class="choice" id="billcategory" aria-label="Subscription category">${byTopic()}</select></div><details class="pasteapps"><summary>Paste a list of apps</summary><label for="stack">Names only, separated by commas or line breaks. Keep billing details private.</label><textarea id="stack" rows="3" maxlength="12000" placeholder="Granola, Wispr Flow, ChatGPT, Slack"></textarea><button id="addstack" class="light">Add matching apps</button><p class="small" id="stackresult" role="status"></p></details><div class="row selectionbar"><p id="countb" class="small"></p><button class="link" id="showpicked">Selected only</button></div>
  <div class="picks" tabindex="0" aria-label="Choose apps">${routes.map(r=>`<label><input type="checkbox" value="${r.id}" ${picked.has(r.id)?'checked':''}>${icon(r.id)}<span>${r.from}</span></label>`).join('')}</div>
  <div class="bundles"><label class="checklist"><input type="checkbox" id="bundle" ${bundled?'checked':''}>I pay for one Creative Cloud Pro bundle</label>
  <p class="small">Word, Excel and PowerPoint count as one Microsoft 365 bill. Select the Adobe bundle for included Creative Cloud apps. For any other shared plan, enter its price once and set the other entries to $0. Count only bills you could cancel in full.</p></div>
@@ -222,7 +232,9 @@ function planner(arg){
    const partial=missing>0?' (partial)':'';
    $('annual').textContent=usable?usd(sum.annual):'—';$('gross').textContent=usable?usd(sum.gross):'—';$('first').textContent=usable?usd(sum.first):'—';
    $('annualLabel').textContent='Potential annual savings'+partial;
-   $('num').textContent=ok?(missing?missing+' missing price'+(missing===1?'':'s')+'. Only priced bills count.':ids.length+' selected · '+sum.distinct.length+' bills. Before taxes.'):'Enter a valid nonnegative price for every cost.';
+   $('num').textContent=ok?(missing?missing+' missing price'+(missing===1?'':'s')+'. Only priced bills count.':ids.length+' selected · '+sum.distinct.length+(sum.distinct.length===1?' bill. Before taxes.':' bills. Before taxes.')):'Enter a valid nonnegative price for every cost.';
+   $('missingprice').hidden=!missing;
+   $('missingprice').onclick=()=>{const el=$('p-'+sum.missing[0]);if(el){el.scrollIntoView({block:'center'});el.focus({preventScroll:true})}};
    $('take').disabled=!ids.length;$('csv').disabled=!ok||!ids.length||!!missing;
    $('csv').onclick=()=>{const data=[['Subscription','Price USD','Period','Annual USD'],...sum.distinct.map(k=>{const [label,price,period]=prices[k];return [label,price,period,(price*(period==='month'?12:1)).toFixed(2)]}),['New ongoing costs',running,'month',(running*12).toFixed(2)],['One-time setup',oneTime,'once',''],['Recurring savings','','',sum.annual.toFixed(2)],['First-year savings','','',sum.first.toFixed(2)]];
    const a=document.createElement('a');a.download='FossTrail-savings.csv';a.href=URL.createObjectURL(new Blob([data.map(row=>row.map(val=>JSON.stringify(String(val)).replaceAll(String.fromCharCode(92,34),String.fromCharCode(34,34))).join(',')).join('\r\n')],{type:'text/csv'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1200)};
@@ -251,6 +263,12 @@ function planner(arg){
   $('allapps').disabled=!matches.length||selectedOnly;
   $('countb').textContent=matches.length+' shown · '+picked.size+' selected';
  }
+ $('addstack').onclick=()=>{
+ const raw=$('stack').value;const {added,missing}=parseStack(raw);const start=picked.size;
+ added.forEach(id=>picked.add(id));$('findbill').value=$('billcategory').value='';
+ selectedOnly=!!picked.size;refresh();list();
+ $('stackresult').textContent=added.length+' matched · '+(picked.size-start)+' added.'+(missing.length?' Review these names — '+missing.slice(0,10).join(', ')+(missing.length>10?' and '+(missing.length-10)+' more.':''):'');
+ };
  $('findbill').oninput=()=>refresh();$('billcategory').onchange=()=>refresh();
  $('showpicked').onclick=()=>{selectedOnly=!selectedOnly;$('findbill').value=$('billcategory').value='';refresh()};
  $('allapps').onclick=()=>{matches.forEach(r=>picked.add(r.id));refresh(false);list()};

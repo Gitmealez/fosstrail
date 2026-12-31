@@ -39,3 +39,18 @@ console.log('All price examples checked.');
 const guides=vm.runInNewContext(fs.readFileSync('guides.js','utf8')+';guides',{routes:catalog});
 for(let id of all){assert.equal(guides[id].start.length,3);assert.ok(guides[id].repo.startsWith('https://'))}
 console.log('Guide and savings tests passed.');
+
+const source=fs.readFileSync('app.js','utf8');
+const sandbox={routes:catalog,guides,notes:{},colors:{}};
+const api=vm.runInNewContext(fs.readFileSync('bills.js','utf8')+'\n'+source.slice(source.indexOf('function parseStack('),source.indexOf('function explore()'))+';({parseStack,resultsFor})',sandbox);
+for(const r of catalog){
+ const out=api.resultsFor(r.from);
+ assert.equal(out[0].id,r.id,r.from);
+ assert.equal(api.parseStack(r.from).added[0],r.id,r.from);
+}
+const example=api.parseStack('Granola, Wispr Flow, CHATGPT, Slack, Slack, unknown tool');
+assert.equal(example.added.join(','),'granola,wispr,chatgpt,slack');
+assert.equal(example.missing.join(','),'unknown tool');
+assert.equal(api.resultsFor('Canva').length,1);
+assert.equal(api.resultsFor('','','Local desktop').length+api.resultsFor('','','Self-hosted').length,catalog.length);
+console.log('Every product found by name. Bulk selection and category tests passed.');
