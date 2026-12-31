@@ -230,3 +230,13 @@ const guides = {
     "platforms": "Browser · Docker Compose"
   }
 };
+
+for(const r of routes.filter(x=>x.scope==='trial')){
+ const local=r.hosting==='Local desktop';
+ guides[r.id]={
+  gain:'Try '+r.example+' in '+r.to+'. '+(local?'Run the core workflow on your computer and keep control of your working files.':'Host the workspace on your infrastructure and choose how you handle access, updates and backups.'),
+  start:['Use the project link to check the open edition, license and requirements.','Set up a separate trial with sample data. Keep your original account and a backup.','Run the check below, compare the output and test how to move back.'],
+  keep:r.limit,install:r.url,license:'Check edition terms',repo:r.repo,hosting:r.hosting,
+  cost:local?'Allow for hardware, optional sync and add-ons. Some models and plug-ins have separate terms.':'Plan for hosting, maintenance, email delivery and backups. Check which features require a paid edition.'
+ };
+}

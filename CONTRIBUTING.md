@@ -16,6 +16,10 @@ Check the original source and state which version or transfer method it covers. 
 
 **Documented** means a project describes a method. **Check first** flags uncertainty or variation. **Known gap** requires evidence of a specific limitation. A failed attempt alone is insufficient. When results differ, preserve both setups, isolate one difference at a time and keep the uncertain case under **Check first**.
 
+## Adding a comparison
+
+In checks.js, give the comparison a unique stable ID, a vendor URL, an open project URL, repository, hosting mode, one concrete example and a limitation. Follow the shape of a record with scope set to trial. Its task starts at Check first. The guide and blank bill are created from that record. Add a price to bills.js only with a plan, period, amount in US dollars and an official link. Update the dated notes if the source changes. Do not count one-time purchases as subscriptions.
+
 ## Send a patch
 
 Fork the repository and make one focused change. From the repository root, run `python3 -m http.server 8000 --bind 127.0.0.1` and open `http://127.0.0.1:8000`.
