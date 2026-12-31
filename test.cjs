@@ -54,3 +54,119 @@ assert.equal(example.missing.join(','),'unknown tool');
 assert.equal(api.resultsFor('Canva').length,1);
 assert.equal(api.resultsFor('','','Local desktop').length+api.resultsFor('','','Self-hosted').length,catalog.length);
 console.log('Every product found by name. Bulk selection and category tests passed.');
+
+// Regression tests for exact conversions, shared bills and custom estimates.
+const billing=vm.runInNewContext(fs.readFileSync('bills.js','utf8')+
+ ';({convertBill,annualCents,readEstimate,snapshot,savingsCSV,validMoney})',{routes:catalog});
+const {convertBill,annualCents,readEstimate,snapshot,savingsCSV,validMoney}=billing;
+for(const amount of [0,0.01,1.01,99.99,109,131.88,12000.01]){
+ const trial=['Example',amount,'year'];
+ for(let i=0;i<12;i++){
+  convertBill(trial,'month');
+  assert.equal(annualCents(trial),Math.round(amount*100));
+  convertBill(trial,'year');assert.equal(+trial[1],amount);
+ }
+}
+for(const bad of ['-6','',null,undefined,1.001,'NaN','Infinity','2x',12000001])assert.equal(validMoney(bad),false);
+assert.equal(validMoney('0.00'),true);
+for(const alias of ['Adobe Creative Cloud','Adobe CC','Creative Cloud Pro']){
+ const s=api.parseStack(alias);
+ assert.equal(s.added.length,8);assert.equal(s.adobe,true);
+ assert.equal(costs(s.added,true).annual,839.88);
+ assert.equal(api.resultsFor(alias).length,8);
+}
+assert.equal(costs(api.parseStack('PowerPoint, Microsoft Office, Word, Microsoft 365, Microsoft Excel').added).annual,99.99);
+assert.equal(api.resultsFor('project management').some(r=>r.id==='asana'),true);
+assert.equal(api.resultsFor('Adobe Creative Cloud','Design','Self-hosted').length,0);
+assert.equal(api.resultsFor('microsoft 365').length,3);
+assert.equal(api.resultsFor('meeting notes').some(r=>r.from==='Granola'),true);
+const units=structuredClone(bills);
+units['extra-1']=['Office, "Personal"',5.43,'month',null];
+convertBill(units.office,'month');
+const subIds=['word','excel','extra-1'];
+const saved=readEstimate(snapshot(subIds,false,units,5,100));
+assert.equal(saved.ids.length,3);assert.equal(saved.prices.office[1],8.33);
+const persisted=annualTotals(saved.ids,saved.bundled,saved.prices,saved.running,saved.oneTime);
+assert.equal(persisted.gross,165.15);assert.equal(persisted.first,5.15);
+const csv=savingsCSV(persisted,saved.prices,saved.running,saved.oneTime);
+assert.ok(csv.includes('"Office, ""Personal"""'));assert.ok(csv.includes('"99.99"'));
+assert.equal(csv.split('\r\n').length,8);
+units['extra-1'][0]='=test';assert.ok(savingsCSV(persisted,units,5,100).includes("'=test"));
+for(const text of ['','{','true','{"v":1,"selected":[]}','[]'])assert.equal(readEstimate(text),null);
+const invalid=readEstimate(JSON.stringify({v:1,selected:['__proto__','constructor','no-such-app','excel'],values:[['abc','20','month'],['office','"markup"','year']]}));
+assert.equal(invalid.ids.join(','),'excel');assert.equal(invalid.prices.office[1],'');
+console.log('Bundle, pricing, export and private storage tests passed.');
+
+// Exercise views with a minimal rendering target. Real browser tests cover layout and events.
+const target={innerHTML:'',focus(){},scrollIntoView(){},setAttribute(){},removeAttribute(){},classList:{toggle(){}}};
+const context={window:{addEventListener(){},scrollTo(){}},document:{getElementById(id){return ['main','total','finder','box','feedback','kind','close','plan','community','budgetlink','explore','about','toast','send','cases','progress','meter','filterPlan','pending','clearplan','export','import','workbook','sum','add','f1','f2','out','answer1','answer2','explain'].includes(id)?target:null},addEventListener(){}},location:{hash:'#about'},history:{},localStorage:{getItem(){return null},setItem(){}},navigator:{}};
+const views=vm.runInNewContext(['checks','guides','bills','discovery','app'].map(file=>fs.readFileSync(''+file+'.js','utf8')).join('\n')+';({render,card,tasks,planRoute,parseStack,plan,done,showPlan})',context);
+assert.equal(views.tasks.size,catalog.flatMap(r=>r.tasks).length);
+for(const r of catalog){
+ for(let i=0;i<r.tasks.length;i++){
+  const key=r.id+'-'+i;
+  context.location.hash='#compare/'+r.id+'/'+key;
+  views.render();
+  const html=target.innerHTML;
+  assert.ok(html.includes('id="case-'+key+'"'),key);
+  assert.ok(html.includes('href="#savings/'+r.id+'"'),key);
+  assert.ok(html.includes('data-report="'+key+'"'));
+  assert.ok(html.includes('href="'+guides[r.id].repo.replaceAll('&','&amp;')+'"'));
+  assert.ok(html.includes('data-share="#compare/'+r.id+'/'+key+'"'));
+  assert.ok(!html.includes('undefined')&&!html.includes('[object Object]'),key);
+ }
+}
+for(const invalid of ['#compare/unknown','#plan/missing','#compare/excel/word-0','#savings/foo','#bad']){
+ context.location.hash=invalid;views.render();assert.ok(target.innerHTML.includes('This link is unavailable'),invalid);
+}
+const half=views.planRoute('word-0,bogus,word-0,excel-0');
+assert.equal(half.skipped,1);assert.equal(half.shared.join(','),'word-0,excel-0');
+views.plan.add('excel-0');views.done.add('excel-0');
+assert.ok(!views.card(views.tasks.get('excel-0'),true,true,true).includes('Remove from plan'));
+assert.ok(!views.card(views.tasks.get('excel-0'),true,true,true).includes('Test completed'));
+console.log('All comparison and check views, stale routes and read-only shared plans passed.');
+
+
+;(async()=>{
+ const src=fs.readFileSync('discovery.js','utf8');
+ const scan=vm.runInNewContext(src+';({namesInFolder,namesFromText,installedMatch,droppedApps,knownNames})',{routes:catalog});
+ assert.doesNotMatch(src,/\b(?:getFile|fetch|sendBeacon|localStorage|XMLHttpRequest|FileReader|requestPermission)\s*\(/);
+ for(const r of catalog)assert.equal(scan.installedMatch(r.from+'.app'),r.id);
+ for(const id of Object.values(scan.knownNames))assert.ok(catalog.some(r=>r.id===id),id);
+ const result=scan.namesFromText('Granola.app, Wispr Flow\nzoom.us.app, Zoom Workplace, Slack.desktop, Slack.lnk, PrivateUnknown');
+ assert.deepEqual(Array.from(result.ids),['granola','wispr','zoom','slack']);
+ assert.equal(result.duplicates,2);assert.equal(result.unmatched,1);
+ assert.ok(!JSON.stringify(result).includes('PrivateUnknown'));
+ let forbidden=0;
+ const deny=()=>{forbidden++;throw Error('Unexpected read')};
+ const file=name=>({kind:'file',name,getFile:deny,text:deny});
+ const folder=(name,children)=>({name,kind:'directory',async *values(){if(!children)deny();yield* children}});
+ const root=folder('Applications',[folder('Microsoft Word.app'),folder('Adobe Photoshop 2026',[folder('Adobe Photoshop 2026.app'),folder('Microsoft')]),folder('Documents'),file('Slack.lnk'),file('Slack.exe'),file('zoom.us.app'),file('MyApp.AppImage'),file('Slack.doc'),file('.Slack.desktop')]);
+ const hit=await scan.namesInFolder(root);
+ assert.deepEqual(Array.from(hit.ids),['word','slack','zoom','photoshop']);assert.equal(hit.duplicates,1);assert.equal(hit.unmatched,1);
+ assert.equal((await scan.namesInFolder(root,()=>false)).count,0);
+ assert.equal((await scan.namesInFolder(folder('Granola.app'))).ids[0],'granola');
+ assert.equal((await scan.namesInFolder(folder('Apps',Array(1601).fill(file('Slack.desktop'))))).partial,true);
+ await assert.rejects(scan.namesInFolder({name:'blocked',values(){throw Error('denied')}}),/unavailable/);
+ const batches=[[file('Granola.app')],[file('Notion.AppImage')],[]];
+ const drop=await scan.droppedApps({items:[{kind:'file',webkitGetAsEntry:()=>({name:'Apps',isDirectory:true,createReader:()=>({readEntries:ok=>ok(batches.shift())})})}]});
+ assert.deepEqual(Array.from(drop.ids),['granola','notion']);assert.equal(forbidden,0);
+ console.log('App detection passed for every catalog label, synthetic folders, batches, cancellation, cap and name-only access.');
+ const css=fs.readFileSync('style.css','utf8');
+ const tokens=Object.fromEntries(Array.from(css.matchAll(/--([a-z]+):#([0-9A-F]{6})/g),m=>[m[1],m[2].match(/../g).map(x=>parseInt(x,16))]));
+ const blend=(fg,bg,a)=>fg.map((v,i)=>v*a+bg[i]*(1-a));
+ const lum=c=>c.reduce((total,n,i)=>total+[.2126,.7152,.0722][i]*((n/=255)<=.04045?n/12.92:((n+.055)/1.055)**2.4),0);
+ const ratios=[];
+ function contrast(fg,bg){
+  const ratio=(lum(fg)+.05)/(lum(bg)+.05);
+  assert.ok(ratio>=4.5,'Contrast below 4.5 on '+bg+' with '+fg);ratios.push(ratio);
+ }
+ const panel=[12,14,16];
+ for(const surface of [tokens.bg,panel,blend(panel,tokens.bg,.92)]){
+  for(const fg of ['ink','sub','faint','brand','light','warn','good','error','signal'])contrast(tokens[fg],surface);
+  for(const fg of ['ink','sub','brand'])contrast(tokens[fg],blend(tokens.brand,surface,.18));
+ }
+ for(const fg of ['brand','light','signal'])contrast(tokens[fg],tokens.on);
+ assert.ok(css.includes('--selected:rgb(224 147 90 / 18%)')&&css.includes('--edge:rgb(224 147 90 / 70%)'));
+ console.log('HEXXED palette checks passed. Minimum tested text contrast '+Math.min(...ratios).toFixed(2)+':1.');
+})().catch(e=>{console.error(e);process.exitCode=1});
