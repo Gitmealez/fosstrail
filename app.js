@@ -1,0 +1,216 @@
+'use strict';
+const $=id=>document.getElementById(id),main=$('main'),box=$('box'),form=$('feedback');
+const names={ready:'Documented',check:'Check first',gap:'Known gap'},glyph={ready:'✓',check:'△',gap:'×'};
+const notes={figma:'Move components, resize layouts and check what stays in sync.',excel:'Check workbook edits, VBA macros and formula results.',photoshop:'Test layered PSDs, blend modes and print color.',fusion:'Move a solid model and check which edits survive STEP.',word:'Review documents, tracked changes and table layout.',illustrator:'Move vector paths, edit text and export transparent art.',acrobat:'Make scans searchable and extract multilingual text.',powerpoint:'Check slide masters, grouped shapes and PDF exports.',maya:'Move geometry and materials, then check rig support.',camtasia:'Record tutorials, split audio tracks and convert to MP4.'};
+const colors={figma:['#201f24','white','','#151c1d','white','P'],excel:['#107249','white','X','#e2f5df','#187537','C'],photoshop:['#031f36','#3fc9ff','Ps','#e9ebdf','#584a3e','G'],fusion:['#fc8d22','#422610','F','#e4efff','#2a4698','FC'],word:['#2154bb','white','W','#e2effe','#205291','W'],illustrator:['#361e07','#ff9d18','Ai','#202928','white','In'],acrobat:['#da282b','white','Ac','#e0f2fc','#155d86','N'],powerpoint:['#be4428','white','P','#fff0dd','#ab5010','I'],maya:['#066673','white','M','#fff0dd','#b35018','B'],camtasia:['#d7fa96','#284214','C','#1b1c23','white','O']};
+Object.assign(colors,{granola:['#d9ff5f','#23391c','G','#e3ebff','#3158ba','M'],wispr:['#242321','#fff','W','#ffdaab','#6e330e','H'],notion:['#101412','white','N','#daedfe','#1e617e','B'],zapier:['#fe5c1a','white','Z','#ffdbd8','#991d20','NR'],dropbox:['#1255fb','white','D','#e1f5ff','#106c91','N'],plausible:['#544eea','white','P','#e3e9ff','#413698','CE']});
+Object.assign(notes,{granola:'Transcribe calls and summarize decisions on your own machine.',wispr:'Dictate offline, teach it names and control your history.',notion:'Move team docs to a wiki you control. Check imports first.',zapier:'Run automations on your own hardware, even on a schedule.',dropbox:'Sync files and share folders from your own server.',plausible:'Host your traffic dashboard and see which reports transfer.'});
+const tasks=new Map(routes.flatMap(r=>r.tasks.map((t,i)=>[r.id+'-'+i,{...t,r,id:r.id+'-'+i}])));
+const safe=x=>String(x).replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+const get=k=>{try{let a=JSON.parse(localStorage.getItem('ft1-'+k));return new Set(Array.isArray(a)?a.filter(x=>tasks.has(x)):[])}catch{return new Set()}};
+let plan=get('plan'),done=get('done'),query='',filter='All',timer,reportID='',scan=null;
+const valid=ids=>[...new Set(ids.filter(k=>tasks.has(k)))];
+function sync(){ $('total').textContent=plan.size;try{for(let [key,set] of [['plan',plan],['done',done]])localStorage.setItem('ft1-'+key,JSON.stringify([...set]))}catch{notify('This plan lasts until you close the page. Export to keep it.')} }
+function notify(message){$('toast').hidden=false;$('toast').textContent=message;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,3100)}
+const icon=(id,to=false)=>{
+ const [bg,fg,label]=colors[id].slice(to?3:0);
+ const fig='<svg viewBox="0 0 20 30" aria-hidden="true"><path fill="#ff6749" d="M10 0H5a5 5 0 0 0 0 10h5z"/><path fill="#ff9588" d="M10 0h5a5 5 0 0 1 0 10h-5z"/><path d="M10 10H5a5 5 0 1 0 0 10h5Z" fill="#af70ff"/><circle cx="15" cy="15" r="5" fill="#20bbfa"/><path d="M10 20H5a5 5 0 1 0 5 5Z" fill="#25db98"/></svg>';
+ const pen='<svg viewBox="0 0 32 32" stroke="white" stroke-width="1.7" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M6 10l10 4 10-4-10 18zM6 10l10-6 10 6M16 14v14M11 12l5-8 5 8"/></svg>';
+ return '<span class="appicon" aria-hidden="true" style="--bg:'+bg+';--fg:'+fg+'">'+(id==='figma'?(to?pen:fig):label)+'</span>';
+};
+const pair=r=>icon(r.id)+'<span class="bridge" aria-hidden="true">/</span>'+icon(r.id,true);
+function legend(list){return Object.keys(names).map(k=>{let n=list.filter(x=>x.status===k).length;return n?'<span class="'+k+'"><b aria-hidden="true">'+glyph[k]+'</b> '+n+' '+({ready:'documented',check:'to check',gap:n===1?'gap':'gaps'})[k]+'</span>':''}).join('')}
+function explore(){
+ main.innerHTML=`<section class="hero"><div class="wrap"><h1>Can I switch to<br><em>open source?</em></h1><p>Find a free alternative, see what might break and calculate how much you could save each year.</p>
+ <label class="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15L21 21"/></svg><input aria-label="Search apps or tasks" type="search" id="q" placeholder="Try Granola, Wispr Flow or Excel" autocomplete="off"><kbd>/</kbd></label>
+ <div class="scanner"><a href="#savings" class="solid">Calculate savings</a><a class="link" href="#scan">Check a file</a><a class="link" href="#demo">Try a demo</a></div></div></section>
+ <section class="wrap content"><div class="row"><h2 id="browse" aria-live="polite">Explore alternatives</h2><div class="filters" aria-label="Categories">${['All','Voice','Self-hosted','Desktop','Design','Office','Engineering','Media'].map(c=>'<button data-cat="'+c+'">'+c+'</button>').join('')}</div></div><div id="results"></div><div class="center">Missing a tool? <button class="link" data-feedback>Suggest a workflow</button></div></section>`;
+ $('q').value=query;$('q').oninput=e=>{query=e.target.value;draw()};$('q').onkeydown=e=>{if(e.key==='Enter'){let a=main.querySelector('.tile');if(a)a.click()}};draw();
+}
+function draw(){
+ const words=query.trim().toLowerCase().split(/\s+/);
+ const list=routes.filter(r=>(filter==='All'||r.category===filter||filter==='Desktop'&&guides[r.id].hosting==='Local desktop'||filter==='Self-hosted'&&guides[r.id].hosting==='Self-hosted')&&words.every(w=>([r.from,r.to,r.category,...r.tasks.flatMap(x=>[x.name,x.note])].join(' ')+' '+guides[r.id].hosting+' '+notes[r.id]+' '+({fusion:'Autodesk Fusion 360 CAD',photoshop:'Adobe',acrobat:'Adobe OCR',illustrator:'Adobe',word:'Microsoft',excel:'Microsoft .xlsm',powerpoint:'Microsoft',maya:'Autodesk'}[r.id]||'')).toLowerCase().includes(w)));
+ main.querySelectorAll('[data-cat]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.cat===filter)));
+ $('browse').textContent=query.trim()||filter!=='All'?list.length+' comparison'+(list.length===1?'':'s'):'Explore alternatives';
+ $('results').innerHTML=list.length?`<div class="grid">${list.map(r=>`<a class="tile" href="#compare/${r.id}"><div class="cardhead">${pair(r)}<span class="cat">${guides[r.id].hosting}</span></div><h3>${r.from} <span>to</span> ${r.to}</h3><p>${notes[r.id]}</p><div class="labels">${legend(r.tasks)}</div></a>`).join('')}</div>`:'<div class="empty"><h3>No matching checks yet</h3><p>Try a broader search, or suggest your own test below.</p><button class="light" id="clear">Clear filters</button></div>';
+}
+const topbar='<div class="row"><a class="back" href="#home">Explore all apps</a><a class="link" href="#plan">View my plan</a></div>';
+function card(t,opened=false,showApp=false){
+ const {r,id,status,name,note,steps,source}=t,added=plan.has(id);
+ return `<article class="task" id="case-${id}"><div class="row"><span class="tag ${status}">${glyph[status]} &nbsp;${names[status]}</span><button class="smallbtn ${added?'chosen':''}" data-save="${id}" aria-pressed="${added}">${added?'Remove from plan':'+ Add to plan'}</button></div>
+ <h3>${showApp?r.to+' · ':''}${safe(name)}</h3><p>${safe(note)}</p>
+ <details ${opened?'open':''}><summary>How to test</summary><ol>${steps.map(s=>'<li>'+safe(s)+'</li>').join('')}</ol><div class="actions"><a target="_blank" rel="noopener noreferrer" href="${source}">Read source</a><button class="link" data-share="#compare/${r.id}/${id}">Copy check link</button><button class="link" data-report="${id}">Report result</button>${outbound(issue(t),"Discuss publicly","link")}</div></details>
+ ${showApp&&added?'<label class="checklist"><input type="checkbox" data-done="'+id+'" '+(done.has(id)?'checked':'')+'>Test completed</label>':''}</article>`;
+}
+function compare(r,id){
+ main.innerHTML=`<div class="subpage">${topbar}<div class="intro"><div class="pair">${pair(r)}</div><h1>${r.from} to ${r.to}</h1><p class="muted">${notes[r.id]} Try these checks on a copy before moving your work.</p><div class="tools"><button class="solid" data-add="${r.id}">Add all ${r.tasks.length} to plan</button><a href="${r.url}" class="light" rel="noopener noreferrer" target="_blank">Visit ${r.to}</a><a href="#savings/${r.id}" class="light">Estimate savings</a></div></div>
+ ${why(r)}<div class="row"><h2>Workflow checks</h2><a href="#about" class="small">How we label results</a></div><p class="small space">Based on project documentation · Reviewed Dec 30, 2026 · Awaiting field tests</p>
+ ${r.tasks.map((x,i)=>card(tasks.get(r.id+'-'+i),id?id===r.id+'-'+i:i===0)).join('')}
+ <button class="link" data-note="${r.id}">Suggest another ${r.from} test</button></div>`;
+}
+function showPlan(shared){
+ const keys=shared||[...plan],list=keys.map(k=>tasks.get(k));
+ main.innerHTML=`<div class="subpage"><a class="back" href="#home">Explore all apps</a><div class="intro"><h1>${shared?'Shared test plan':'My test plan'}</h1><p class="muted">Choose the tasks you rely on. Test each one with a copy of your work. Progress stays in this browser.</p></div>
+ ${!list.length?'<div class="empty"><h3>Build a test plan</h3><p>Choose your subscriptions to find open tools and build a plan, or check an Office file.</p><div class="tools" style="justify-content:center"><a href="#savings" class="solid">Select subscriptions</a><a href="#scan" class="light">Check a file</a></div></div>':`<section class="guide"><h3>${list.some(t=>t.status==='gap')?'Review the gaps before switching':list.some(t=>t.status==='check')?'Test these risks before switching':'Try these documented workflows'}</h3><div class="legend">${legend(list)}</div><div class="actions space">${shared?'<button class="solid" id="import">Save to my plan</button>':'<button class="solid" data-share="#plan/'+keys.join(',')+'">Copy plan link</button>'}<button class="light" id="export">Export checklist</button></div><p class="small space" id="progress">${shared?'Saving merges this selection with your existing plan.':keys.filter(k=>done.has(k)).length+' of '+keys.length+' complete · Shared links include task IDs only.'}</p></section>${list.map(t=>card(t,true,true)).join('')}`}</div>`;
+ if(list.length){const guide=document.createElement('div');guide.className='tools';for(const r of new Set(list.map(t=>t.r)))guide.insertAdjacentHTML('beforeend','<a class="light" href="#compare/'+r.id+'">'+r.to+' guide</a>');main.querySelector('.guide').after(guide)}
+ if($('import'))$('import').onclick=()=>{keys.forEach(k=>plan.add(k));sync();location.hash='plan'};
+ if($('export'))$('export').onclick=()=>{const md=['# FossTrail test plan','Use test copies. Checks reflect documentation reviewed on December 30, 2026.',...list.map(t=>'## ['+(done.has(t.id)?'x':' ')+'] '+t.r.from+' to '+t.r.to+' • '+t.name+'\n\n'+names[t.status]+' — '+t.note+'\n\n'+t.steps.map((s,i)=>(i+1)+'. '+s).join('\n')+'\n\nSource • '+t.source)].join('\n\n');let a=document.createElement('a');a.download='FossTrail-plan.md';a.href=URL.createObjectURL(new Blob([md],{type:'text/markdown'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+}
+function scanView(){
+ main.innerHTML=`<div class="subpage">${topbar}<div class="intro"><h1>Check an Office file</h1><p class="muted">Find features worth testing before you move to LibreOffice. The file stays on your device. No macros run.</p></div>
+ <div class="scanbox"><h3>Choose a test copy</h3><p>Word (.docx), Excel (.xlsx or .xlsm) or PowerPoint (.pptx) · Up to 12 MB</p><input type="file" id="file" aria-label="Choose an Office file" accept=".docx,.xlsx,.xlsm,.pptx"><p class="small">Drop a file here or <button class="link" id="sample">try a sample Word file</button></p><div aria-live="polite" id="findings"></div></div>
+ <p class="small">This checks common document markers for revisions, tables, VBA projects, Boolean cells, slide masters and grouped shapes. It inspects up to 60 sheets or slides within a size limit. It cannot confirm visual fidelity or formula behavior.</p><div id="suggestions"></div></div>`;
+ let token=0;
+ async function read(file){
+ const ticket=++token,place=$('findings');$('findings').textContent='Reading locally…';$('suggestions').innerHTML='';
+ try{const info=await inspectOffice(file);if(ticket!==token||!place.isConnected)return;scan=info;
+ const r=routes.find(x=>x.id===info.kind);
+ $('findings').innerHTML=`<h3 class="space">${info.skipped?'Partial scan':info.facts.length?'Features to review':'No selected risk markers found'}</h3>${info.skipped?'<p>Some content exceeded scan limits. Check the remaining features manually.</p>':''}<ul>${info.facts.map(x=>'<li>'+safe(x)+'</li>').join('')}</ul><div class="actions"><button class="solid" id="addscan">Save ${info.keys.length} recommended checks</button><a href="#compare/${r.id}">All ${r.from} checks</a></div>`;
+ $('suggestions').innerHTML=info.keys.map(k=>card(tasks.get(k))).join('');
+ $('addscan').onclick=()=>{info.keys.forEach(k=>plan.add(k));sync();location.hash='plan'};
+ }catch(e){if(ticket===token&&place.isConnected)$('findings').textContent=/^(Choose|Could not read)/.test(e.message)?e.message:'Unable to read this file. Try an unprotected copy or use a manual check.'}
+ }
+ const drop=main.querySelector('.scanbox');drop.ondragover=e=>{e.preventDefault();drop.classList.add('hover')};drop.ondragleave=()=>drop.classList.remove('hover');drop.ondrop=e=>{e.preventDefault();drop.classList.remove('hover');if(e.dataTransfer.files.length){$('file').value='';read(e.dataTransfer.files[0])}};
+ if(location.hash==='#scan/example'){const out=$('findings');out.textContent='Checking sample…';fetch('two-totals.xlsx').then(r=>{if(!r.ok)throw Error();return r.blob()}).then(b=>{if(out.isConnected&&!token)read(new File([b],'two-totals.xlsx'))}).catch(()=>out.textContent='Sample unavailable. Try another file.')};
+ $('file').onchange=e=>{if(e.target.files[0])read(e.target.files[0])};
+ $('sample').onclick=async()=>{try{const response=await fetch('example.docx');if(!response.ok)throw Error();$('file').value='';await read(new File([await response.blob()],'example.docx'))}catch{$('findings').textContent='Sample unavailable. Try a local file instead.'}};
+}
+function about(){
+ main.innerHTML=`<div class="subpage about">${topbar}<div class="intro"><h1>How FossTrail works</h1><p>Everyone should be able to try open tools, whatever their budget or credentials. We collect small tests so you can decide if a specific task will survive a switch.</p></div><h2>Read the evidence</h2><p>Our first 47 checks summarize project documentation reviewed on December 30, 2026. Open “How to test” for the source. These are suggested tests awaiting hands-on reports.</p>
+ <p><strong class="ready">Documented</strong> means the developer describes a way to do the task. Your setup may differ.</p><p><strong class="check">Check first</strong> means the result may change by file, setting or version.</p><p><strong class="gap">Known gap</strong> means the particular transfer method has a documented limitation. Other approaches may work.</p>
+ <h2>Help improve a check</h2><p>Anyone can report an outcome. Send the steps, software versions and what you observed. We review the evidence and aim to reproduce conflicting results before changing a label. Never send original files or private information.</p><button class="solid" data-feedback>Give feedback</button>
+ <h2>Privacy and reuse</h2><p>Office files are inspected in browser memory. Your saved check IDs and progress use local storage. A shared link contains only the selected check IDs. We use no ad trackers or analytics cookies.</p><p>Netlify hosts this site, processes web requests and stores feedback for review. The form sends the information you enter plus the selected check and beta version. Reports stay private. We may summarize technical findings without personal details. Use the feedback form to request a correction or removal.</p>
+ <p>FossTrail’s original code and test catalog are available under the <a href="LICENSE.txt">MIT license</a>. App names and marks belong to their owners. FossTrail is independent of the projects it covers. Third-party documentation is linked under its own terms.</p>
+ <div class="tools"><a href="fosstrail-source.zip" download class="light">Download source</a><a class="light" href="checks.json" download>Download tests</a></div></div>`;
+}
+function render(){
+ const [page,arg,id]=location.hash.slice(1).split('/'),r=routes.find(x=>x.id===arg);
+ $('explore').classList.toggle('active',!page||page==='home');$('about')?.classList.toggle('active',page==='about');$('plan').classList.toggle('active',page==='plan');
+ if(box.open)box.close();
+ let title='Can I switch to open source?';
+ $('community').classList.toggle('active',page==='community');$('budgetlink').classList.toggle('active',page==='savings');if(page==='community'){community();title='Community'}else if(page==='savings'){planner(arg);title='Savings calculator'}else if(page==='demo'){demo();title='Try the formula demo'}else if(page==='plan'){showPlan(arg?valid(arg.split(',')):null);title='Test plan'}
+ else if(page==='about'){about();title='How it works'}
+ else if(page==='scan'){scanView();title='Check an Office file'}
+ else if(page==='compare'&&r){compare(r,id);title=r.from+' to '+r.to}
+ else explore();
+ document.title='FossTrail · '+title;
+ main.focus({preventScroll:true});window.scrollTo(0,0);
+ if(id&&tasks.has(id))$('case-'+id)?.scrollIntoView();
+}
+function kindChanged(){
+ const show=$('kind').value==='Test result';$('outcomes').hidden=!show;
+ for(let x of $('outcomes').querySelectorAll('input,select')){x.required=show;x.disabled=!show}
+ $('messageLabel').textContent=show?'What did you expect and what happened?':'What should we add or change?';
+}
+function feedback(id='',app=''){
+ const t=tasks.get(id),r=routes.find(x=>x.id===app);form.reset();form.hidden=false;$('result').replaceChildren();$('error').textContent='';
+ $('boxTitle').textContent=t?'Report a result':'Give feedback';$('check').value=t?t.id+' · '+t.r.from+' · '+t.name:r?r.from:'General';
+ $('context').textContent=t||r?$('check').value:'';$('kind').value=t?'Test result':'Suggest a workflow';kindChanged();box.showModal();
+}
+$('kind').onchange=kindChanged;$('close').onclick=()=>box.close();
+form.onsubmit=async e=>{
+ e.preventDefault();if(form.elements.message.value.trim().length<8){$('error').textContent='Please describe the issue in a few words.';return}
+ $('send').disabled=true;$('error').textContent='';
+ try{if(!/^https?:$/.test(location.protocol))throw Error();const res=await fetch('/thanks.html',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(new FormData(form)).toString()});
+ if(!res.ok)throw Error();form.hidden=true;$('boxTitle').textContent='Thanks for helping';$('result').innerHTML='<p>Feedback received. Your report will help us review this beta.</p><button class="solid" id="ok">Done</button>';$('ok').onclick=()=>box.close()}
+ catch{$('error').textContent='We couldn’t send your report. Keep a copy and retry on the live site.'}
+ finally{$('send').disabled=false}
+};
+async function share(hash){
+ const text=location.href.split('#')[0]+hash;
+ try{await navigator.clipboard.writeText(text);notify('Link copied')}catch{
+ form.hidden=true;$('boxTitle').textContent='Copy link';$('result').innerHTML='<p>Copy this link to share the checks.</p><input id="linktext" readonly aria-label="Share link">';$('linktext').value=text;box.showModal();$('linktext').select()}
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button,a');if(!b)return;const d=b.dataset;
+ if(b.getAttribute('href')==='#home'){query='';filter='All';if(location.hash==='#home')render()}
+ if('cat'in d){filter=d.cat;draw()}
+ if(b.id==='clear'){query='';filter='All';$('q').value='';draw()}
+ if('feedback'in d||d.report||d.note)feedback(d.report,d.note);
+ if(d.share)share(d.share);
+ if(d.add){routes.find(r=>r.id===d.add).tasks.forEach((_,i)=>plan.add(d.add+'-'+i));sync();location.hash='plan'}
+ if(d.save){
+   const k=d.save;if(plan.has(k)){plan.delete(k);done.delete(k)}else plan.add(k);sync();
+   if(location.hash.startsWith('#plan')){showPlan(location.hash.split('/')[1]?valid(location.hash.split('/')[1].split(',')):null)}
+   else{b.textContent=plan.has(k)?'Remove from plan':'+ Add to plan';b.setAttribute('aria-pressed',String(plan.has(k)));b.classList.toggle('chosen',plan.has(k))}
+   notify(plan.has(k)?'Added to my plan':'Removed from my plan');
+ }
+});
+document.addEventListener('change',e=>{const key=e.target.dataset.done;if(!key)return;e.target.checked?done.add(key):done.delete(key);sync();if(location.hash==='#plan')$('progress').textContent=[...plan].filter(k=>done.has(k)).length+' of '+plan.size+' complete · Shared links include task IDs only.'});
+document.addEventListener('keydown',e=>{if(e.key==='/'&&$('q')&&!box.open&&e.target!==$('q')&&!e.metaKey&&!e.ctrlKey){e.preventDefault();$('q').focus()}});
+
+const repo='https://github.com/Gitmealez/fosstrail';
+const outbound=(url,text,cls='')=>'<a class="'+cls+'" href="'+safe(url)+'" target="_blank" rel="noopener noreferrer">'+safe(text)+'</a>';
+function issue(t){
+ const title=t?'Test '+t.r.to+' • '+t.name:'New switch request';
+ const body=(t?'Check: https://fosstrail.netlify.app/#compare/'+t.r.id+'/'+t.id+'\nApp versions and OS:\nTest date:\nSteps:\nExpected:\nObserved:\nWorkaround or upstream issue:':'Paid tool:\nTask I need:\nOpen alternative, if known:\nWhat a successful test would show:')+'\n\nThis is public. Remove private information and do not attach documents.';
+ return repo+'/issues/new?title='+encodeURIComponent(title)+'&body='+encodeURIComponent(body);
+}
+function why(r){
+ const g=guides[r.id];
+ return `<section class="why"><div class="whybody"><div class="trailmeta">${safe(g.hosting)} · ${safe(g.license)}</div><h2>Why switch?</h2><p>${safe(g.gain)}</p><p class="small">${safe(g.cost)}</p>${g.platforms?'<p class="small">'+safe(g.platforms)+'</p>':''}<div class="actions">${outbound(g.install,'Get '+r.to,'solid')}${outbound(g.repo,'View source','light')}</div></div>
+ <div class="whybody"><h3>Try it side by side</h3><ol>${g.start.map(x=>'<li>'+safe(x)+'</li>').join('')}</ol><p class="warning">${safe(g.keep)}</p></div></section>`;
+}
+function community(){
+ const gaps=[...tasks.values()].filter(t=>t.status==='gap');
+ main.innerHTML=`<div class="subpage"><a class="back" href="#home">Explore apps</a><section class="intro"><h1>Help open more software.</h1><p class="muted">Our goal is a community-maintained map of what people can do with open tools. Anyone can document a missing capability, test a replacement, or help build one. No credentials required.</p><div class="tools">${outbound(issue(),'Propose a switch','solid')}${outbound(repo+'/issues','Public discussions','light')}${outbound(repo+'/blob/main/CONTRIBUTING.md','Review rules','light')}</div></section>
+ <section class="guide"><h3>How a gap gets closed</h3><p class="space">Describe the task and link its source. A second person repeats the test. If it fails, connect the report to the project that can fix it. When a release resolves it, retest and publish the result.</p><p class="small space">FossTrail is founder-maintained during beta. Proposals and code reviews are public. Contributors can request reviewer roles. Our goal is shared governance as participation grows.</p></section>
+ <div class="intro"><h2>Known gaps worth testing</h2><p class="muted">These are limits of a specific feature or transfer method. Workarounds welcome.</p></div>
+ ${gaps.map(t=>`<article class="task"><span class="tag gap">${t.r.from} to ${t.r.to}</span><h3>${safe(t.name)}</h3><p>${safe(t.note)}</p><div class="actions"><a class="link" href="#compare/${t.r.id}/${t.id}">Try this test</a>${outbound(issue(t),'Discuss publicly','link')}<button data-report="${t.id}" class="link">Report privately</button></div></article>`).join('')}
+ <div class="guide"><h3>Keep the research open</h3><p class="space">We support independent open implementations, open formats and voluntary releases by software owners. Publish original examples that anyone can run. The catalog and code are MIT-licensed. Private reports stay out of the public dataset.</p><div class="tools">${outbound(repo,'Explore the code','light')}<a class="light" href="checks.json" download>Get the data</a></div></div></div>`;
+}
+function demo(){
+ main.innerHTML=`<div class="subpage"><div class="row"><a class="back" href="#home">Explore apps</a><a class="link" href="#scan">Check your own file</a></div>
+ <div class="intro"><h1>Same sheet. Different total.</h1><p class="muted">What happens when you add two TRUE values? Try both formulas to see why one workbook deserves a closer look.</p></div>
+ <section class="experiment"><div class="row"><strong>Cells A1 and A2 both contain TRUE</strong><div class="filters"><button id="sum" aria-pressed="true">SUM</button><button id="add" aria-pressed="false">Addition</button></div></div>
+ <div class="sheetgrid" aria-live="polite"><div><span>Excel</span><code id="f1"></code><strong id="answer1"></strong></div><div><span>LibreOffice Calc</span><code id="f2"></code><strong id="answer2"></strong></div></div>
+ <h3 id="out"></h3><p id="explain"></p>
+ <p class="small space">Illustration of ${outbound(tasks.get('excel-2').source,'LibreOffice’s documented example')}. This demo does not run either spreadsheet program. Verify your own versions.</p></section>
+ <div class="tools"><button class="solid" id="workbook">Scan this sample workbook</button><a href="two-totals.xlsx" download class="light">Download XLSX</a><button data-share="#demo" class="link">Copy demo link</button></div>
+ ${card(tasks.get('excel-2'),true)}</div>`;
+ function set(sum){$('sum').setAttribute('aria-pressed',String(sum));$('add').setAttribute('aria-pressed',String(!sum));$('f1').textContent=sum?'=SUM(A1,A2)':'=A1+A2';$('f2').textContent=sum?'=SUM(A1;A2)':'=A1+A2';$('answer1').textContent=sum?'0':'2';$('answer2').textContent='2';$('out').textContent=sum?'Different results':'The totals match';$('explain').textContent=sum?'Excel ignores logical values in these cell references when summing. Calc counts each TRUE as 1. Select Addition to see the contrast.':'Direct addition treats each TRUE as 1 in this example. Check what your totals are meant to count before rewriting any formula.'}
+ $('sum').onclick=()=>set(true);$('add').onclick=()=>set(false);$('workbook').onclick=()=>location.hash='scan/example';set(true);
+}
+const picked=new Set(),prices=JSON.parse(JSON.stringify(bills));
+let bundled=false,running='0',oneTime='0';
+const usd=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'});
+function planner(arg){
+ if(routes.some(r=>r.id===arg))picked.add(arg);
+ main.innerHTML=`<div class="subpage wide"><a class="back" href="#home">Explore apps</a><div class="intro"><h1>What could you save?</h1><p class="muted">Select the subscriptions you could cancel. Adjust the sample US prices to match your actual bills. Nothing you enter leaves this page.</p></div>
+ <div class="calcgrid"><aside class="summary"><div class="trailmeta" id="annualLabel">Potential annual savings</div><strong id="annual" aria-live="polite">$0</strong><div class="row"><span>Current bills per year</span><b id="gross">$0</b></div><div class="row"><span>First year after setup</span><b id="first">$0</b></div>
+ <p class="small" id="num"></p><label>New monthly costs ($)<input id="running" type="number" min="0" max="1000000" step="0.01" inputmode="decimal" value="${running}"></label><label>One-time setup cost ($)<input id="setup" type="number" min="0" max="1000000" step="0.01" inputmode="decimal" value="${oneTime}"></label>
+ <p class="small">Include storage, servers, hardware, paid services and exit fees. Negative totals mean switching costs more.</p>
+ <button class="solid" id="take" disabled>Build my plan</button><button class="light" id="csv" disabled>Export savings CSV</button></aside>
+ <section class="choices"><div class="row"><h2>Your subscriptions</h2><div class="actions"><button class="link" id="allapps">Select all</button><button class="link" id="clearapps">Reset</button></div></div>
+ <div class="picks">${routes.map(r=>`<label><input type="checkbox" value="${r.id}" ${picked.has(r.id)?'checked':''}>${icon(r.id)}<span>${r.from}</span></label>`).join('')}</div>
+ <label class="checklist"><input type="checkbox" id="bundle" ${bundled?'checked':''}>I pay for one Creative Cloud Pro bundle</label>
+ <p class="small">Word, Excel and PowerPoint count as one Microsoft 365 bill. Adobe apps count separately unless bundled. Only count a bundle if you can drop the whole plan.</p>
+ <div id="inputs"></div><div id="shortlist"></div></section></div></div>`;
+ const moneyFields=()=>[...main.querySelectorAll('input[type=number]')];
+ function totals(){
+   const ids=[...picked],sum=annualTotals(ids,bundled,prices,running,oneTime);
+   const ok=moneyFields().every(x=>x.value!==''&&x.validity.valid);
+   $('annual').textContent=ok?usd(sum.annual):'—';$('gross').textContent=ok?usd(sum.gross):'—';$('first').textContent=ok?usd(sum.first):'—';
+   $('annualLabel').textContent=ok&&sum.annual<0?'Annual savings (negative)':'Potential annual savings';
+   $('num').textContent=ok?ids.length+' apps · '+sum.distinct.length+' distinct bills. Before taxes.':'Enter a valid nonnegative price for every cost.';
+   $('take').disabled=!ids.length;$('csv').disabled=!ok||!ids.length;
+   $('csv').onclick=()=>{const data=[['Subscription','Price USD','Period','Annual USD'],...sum.distinct.map(k=>{const [label,price,period]=prices[k];return [label,price,period,(price*(period==='month'?12:1)).toFixed(2)]}),['New ongoing costs',running,'month',(running*12).toFixed(2)],['One-time setup',oneTime,'once',''],['Recurring savings','','',sum.annual.toFixed(2)],['First-year savings','','',sum.first.toFixed(2)]];
+   const a=document.createElement('a');a.download='FossTrail-savings.csv';a.href=URL.createObjectURL(new Blob([data.map(row=>row.join(',')).join('\r\n')],{type:'text/csv'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1200)};
+ }
+ function list(){
+   const sel=routes.filter(r=>picked.has(r.id)),ids=[...new Set(sel.map(r=>billId(r.id,bundled)))];
+   $('inputs').innerHTML=sel.length?`<h2>Check your prices</h2><p class="small">One seat per example, before discounts or promotions. Use the total you pay, including any additional seats. Prices checked December 30, 2026.</p>`+ids.map(k=>{
+    const [label,price,period,url]=prices[k];return `<div class="bill"><label for="p-${k}">${label}<small>${outbound(url,'Official pricing')}</small></label><input id="p-${k}" data-price="${k}" type="number" step="0.01" min="0" max="1000000" inputmode="decimal" value="${price}"><select aria-label="${label} billing" data-period="${k}"><option value="month" ${period==='month'?'selected':''}>Monthly</option><option value="year" ${period==='year'?'selected':''}>Yearly</option></select></div>`
+   }).join(''):'';
+   $('shortlist').innerHTML=sel.length?'<h2>Your alternatives</h2>'+sel.map(r=>`<article class="task"><div class="trailmeta">${safe(guides[r.id].hosting)}</div><h3>${r.from} to ${r.to}</h3><p>${safe(guides[r.id].gain)}</p><p class="warning">${safe(guides[r.id].keep)}</p><div class="tools"><a class="light" href="#compare/${r.id}">Switch guide</a>${outbound(guides[r.id].install,'Get '+r.to,'link')}</div></article>`).join(''):'';
+   $('take').onclick=()=>{sel.forEach(r=>r.tasks.forEach((_,i)=>plan.add(r.id+'-'+i)));sync();location.hash='plan'};totals();
+ }
+ $('allapps').onclick=()=>{routes.forEach(r=>picked.add(r.id));main.querySelectorAll('.picks input').forEach(x=>x.checked=true);list()};
+ $('clearapps').onclick=()=>{picked.clear();bundled=false;running=oneTime='0';Object.assign(prices,JSON.parse(JSON.stringify(bills)));planner()};
+ $('bundle').onchange=e=>{bundled=e.target.checked;list()};
+ for(const x of main.querySelectorAll('.picks input'))x.onchange=()=>{x.checked?picked.add(x.value):picked.delete(x.value);list()};
+ $('inputs').oninput=e=>{const el=e.target;if(el.dataset.price)prices[el.dataset.price][1]=el.value;if(el.dataset.period)prices[el.dataset.period][2]=el.value;totals()};
+ $('running').oninput=e=>{running=e.target.value;totals()};$('setup').oninput=e=>{oneTime=e.target.value;totals()};list();
+}
+
+window.addEventListener('hashchange',render);sync();render();

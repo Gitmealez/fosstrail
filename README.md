@@ -1,0 +1,25 @@
+# FossTrail
+
+**[Try FossTrail](https://fosstrail.netlify.app/)** · [Estimate savings](https://fosstrail.netlify.app/#savings) · [Community](https://fosstrail.netlify.app/#community) · [How to contribute](CONTRIBUTING.md)
+
+Can you switch to open source without losing a task you depend on? Start with a subscription, find a replacement and try it on a copy of your work. The beta includes 16 comparisons and 47 checks based on public documentation. Field results are welcome.
+
+- See how much switching could save annually, after hosting and setup costs. Prices are editable examples and stay in browser memory.
+- Try the [two totals experiment](https://fosstrail.netlify.app/#demo), then open the sample workbook in your own spreadsheet apps.
+- Check common risk markers in Office files in your browser. No document upload, no execution of macros. This is a lightweight compatibility check, with size limits and possible missed markers.
+- Build a test plan, export Markdown and send a link with only the check identifiers.
+- Report results privately through Netlify Forms or use a public issue with a minimal example. Do not attach private files.
+
+## Run locally
+
+The site uses static HTML, CSS and JavaScript with no build step. Run `python3 -m http.server 8080 --bind 127.0.0.1` in this directory. Open http://127.0.0.1:8080 in a current browser. Forms require a configured Netlify deployment. The production source ZIP is built separately.
+
+## Test a change
+
+In a disposable checkout, run `python3 fixtures.py` to regenerate the data export and local synthetic fixtures. This creates sample documents in the working directory, including invalid test packages that should stay out of the public site. Run `node test.cjs` using Node 24 or newer. These tests check local scanning, prices, bundles and catalog consistency. They cannot demonstrate whether two external apps behave identically.
+
+## Open project
+
+We want every important software capability to have an open, community-maintainable path. The current beta is founder-maintained. Contributors can challenge a claim, improve a workflow or request a review role through our [contribution process](CONTRIBUTING.md).
+
+Original code and catalog under [MIT](LICENSE). Third-party app names and marks belong to their owners. Each upstream project and model has its own terms. Prices reflect US plan examples checked December 30, 2026.
